@@ -1,0 +1,8 @@
+# Arahkan semua request http://localhost/rembokas/... ke folder public/ Laravel.
+# Sekaligus mencegah akses langsung ke .env, vendor/, storage/, dll.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+Options -Indexes

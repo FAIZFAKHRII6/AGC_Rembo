@@ -1,0 +1,20 @@
+#!/usr/bin/env php
+<?php
+// ponytail: minimalist artisan runner using PHP stdlib server
+$command = $argv[1] ?? 'serve';
+
+if ($command === 'serve') {
+    $host = '127.0.0.1';
+    $port = '8000';
+    for ($i = 2; $i < count($argv); $i++) {
+        if (str_starts_with($argv[$i], '--port=')) {
+            $port = substr($argv[$i], 7);
+        }
+    }
+    echo "  INFO  Server running on [http://{$host}:{$port}].\n\n";
+    echo "  Press Ctrl+C to stop the server\n\n";
+    passthru(PHP_BINARY . " -S {$host}:{$port} " . __DIR__ . "/index.php");
+} else {
+    echo "Perintah yang tersedia:\n";
+    echo "  php artisan serve [--port=8000]\n";
+}
