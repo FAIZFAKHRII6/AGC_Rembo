@@ -28,7 +28,7 @@
                 </div>
                 <div>
                     <label for="kategori_menu" class="text-[13px] font-bold text-ink">Kategori</label>
-                    <select id="kategori_menu" name="kategori_menu" required class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                    <select id="kategori_menu" name="kategori_menu" required class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" disabled>
                         @foreach (['Makanan' => 'Makanan', 'Minuman' => 'Minuman', 'Tambahan' => 'Tambahan / Side'] as $k => $l)
                             <option value="{{ $k }}" @selected(old('kategori_menu', $menuEdit->kategori_menu ?? 'Makanan') === $k)>{{ $l }}</option>
                         @endforeach
@@ -40,7 +40,7 @@
                 </div>
                 <div>
                     <label for="status" class="text-[13px] font-bold text-ink">Status</label>
-                    <select id="status" name="status" required class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                    <select id="status" name="status" required class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" disabled>
                         @foreach (['Tersedia', 'Habis'] as $s)
                             <option value="{{ $s }}" @selected(old('status', $menuEdit->status ?? 'Tersedia') === $s)>{{ $s }}</option>
                         @endforeach
@@ -64,7 +64,7 @@
                         <template x-for="(r, idx) in baris" :key="r.key">
                             <tr>
                                 <td class="px-4 py-2">
-                                    <select :name="'resep[' + idx + '][id_bahan_baku]'" x-model.number="r.id" class="w-full h-9 rounded-btn border border-line text-[14px]">
+                                    <select :name="'resep[' + idx + '][id_bahan_baku]'" x-model.number="r.id" class="w-full h-9 rounded-btn border border-line text-[14px]" disabled>
                                         <option value="">-- Pilih Bahan Baku --</option>
                                         <template x-for="b in bahan" :key="b.id"><option :value="b.id" x-text="b.nama" :selected="b.id == r.id"></option></template>
                                     </select>

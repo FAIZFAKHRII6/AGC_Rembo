@@ -19,7 +19,7 @@
                     <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
                     <input type="search" name="cari" value="{{ $cari }}" placeholder="Cari nama bahan…" class="h-9 w-52 pl-9 pr-3 rounded-btn border border-line text-[13px]">
                 </div>
-                <select name="kondisi" class="h-9 px-3 rounded-btn border border-line text-[13px] bg-surface">
+                <select name="kondisi" class="h-9 px-3 rounded-btn border border-line text-[13px] bg-surface" disabled>
                     <option value="">Semua Kondisi</option>
                     @foreach (['kritis' => 'Kritis', 'menipis' => 'Menipis', 'aman' => 'Aman'] as $k => $l)<option value="{{ $k }}" @selected($kondisi === $k)>{{ $l }}</option>@endforeach
                 </select>

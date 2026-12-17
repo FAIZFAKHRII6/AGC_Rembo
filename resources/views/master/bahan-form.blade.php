@@ -15,7 +15,7 @@
                 </div>
                 <div>
                     <label for="satuan" class="text-[13px] font-bold text-ink">Satuan</label>
-                    <select id="satuan" name="satuan" required class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                    <select id="satuan" name="satuan" required class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" disabled>
                         @foreach (['kg' => 'Kilogram (kg)', 'gram' => 'Gram (g)', 'liter' => 'Liter (L)', 'ml' => 'Mililiter (ml)', 'pcs' => 'Pcs / Butir / Buah'] as $k => $l)
                             <option value="{{ $k }}" @selected(old('satuan', $bahanEdit->satuan ?? 'kg') === $k)>{{ $l }}</option>
                         @endforeach

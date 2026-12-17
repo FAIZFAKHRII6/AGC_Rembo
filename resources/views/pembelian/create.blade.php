@@ -20,7 +20,7 @@
             <div class="grid grid-cols-3 gap-5">
                 <div>
                     <label for="id_supplier" class="text-[13px] font-bold text-ink">Supplier Mitra</label>
-                    <select id="id_supplier" name="id_supplier" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" required>
+                    <select id="id_supplier" name="id_supplier" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" required disabled>
                         @foreach ($daftarSupplier as $s)
                             <option value="{{ $s->id_supplier }}" @selected(old('id_supplier', $pembelian->id_supplier ?? null) == $s->id_supplier)>{{ $s->nama_supplier }}</option>
                         @endforeach
@@ -49,7 +49,7 @@
                         <template x-for="(b, idx) in items" :key="idx">
                             <tr>
                                 <td class="px-4 py-2">
-                                    <select :name="'items[' + idx + '][id_bahan_baku]'" x-model.number="b.id_bahan_baku" class="w-full h-9 rounded-btn border border-line text-[14px]" required>
+                                    <select :name="'items[' + idx + '][id_bahan_baku]'" x-model.number="b.id_bahan_baku" class="w-full h-9 rounded-btn border border-line text-[14px]" required disabled>
                                         @foreach ($daftarBahan as $bb)
                                             <option value="{{ $bb->id_bahan_baku }}">{{ $bb->nama_bahan_baku }} ({{ $bb->satuan }})</option>
                                         @endforeach

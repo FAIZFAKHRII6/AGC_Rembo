@@ -17,7 +17,7 @@
             <div class="grid grid-cols-2 gap-5">
                 <div>
                     <label for="id_pelanggan" class="text-[13px] font-bold text-ink">Pelanggan (Opsional)</label>
-                    <select id="id_pelanggan" name="id_pelanggan" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                    <select id="id_pelanggan" name="id_pelanggan" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" disabled>
                         <option value="">-- Pelanggan Umum --</option>
                         @foreach ($daftarPelanggan as $pl)
                             <option value="{{ $pl->id_pelanggan }}" @selected(old('id_pelanggan', $penjualan->id_pelanggan ?? null) == $pl->id_pelanggan)>{{ $pl->nama_pelanggan }}</option>
@@ -26,7 +26,7 @@
                 </div>
                 <div>
                     <label for="metode_pembayaran" class="text-[13px] font-bold text-ink">Metode Pembayaran</label>
-                    <select id="metode_pembayaran" name="metode_pembayaran" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" required>
+                    <select id="metode_pembayaran" name="metode_pembayaran" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" required disabled>
                         <option value="Tunai" @selected(old('metode_pembayaran', $penjualan->metode_pembayaran ?? 'Tunai') === 'Tunai')>Tunai (Kas)</option>
                         <option value="QRIS" @selected(old('metode_pembayaran', $penjualan->metode_pembayaran ?? '') === 'QRIS')>QRIS (Bank &amp; QRIS)</option>
                     </select>
@@ -47,7 +47,7 @@
                             <template x-for="(b, idx) in items" :key="b.key">
                                 <tr>
                                     <td class="px-4 py-2.5">
-                                        <select :name="'items[' + idx + '][id_menu]'" x-model.number="b.id_menu" @change="updateHarga(idx)" class="w-full h-9 px-2 rounded-btn border border-line text-[14px]">
+                                        <select :name="'items[' + idx + '][id_menu]'" x-model.number="b.id_menu" @change="updateHarga(idx)" class="w-full h-9 px-2 rounded-btn border border-line text-[14px]" disabled>
                                             <option value="">-- Pilih Menu --</option>
                                             @foreach ($daftarMenu as $dm)
                                                 <option value="{{ $dm->id_menu }}">{{ $dm->nama_menu }}</option>

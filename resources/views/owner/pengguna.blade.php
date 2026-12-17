@@ -54,7 +54,7 @@
                 </div>
                 <div>
                     <label for="role" class="text-[13px] font-bold text-ink">Role</label>
-                    <select id="role" name="role" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                    <select id="role" name="role" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" disabled>
                         @foreach (['kasir' => 'Kasir', 'owner' => 'Owner'] as $k => $l)<option value="{{ $k }}" @selected(old('role', $edit?->role ?? 'kasir') === $k)>{{ $l }}</option>@endforeach
                     </select>
                 </div>

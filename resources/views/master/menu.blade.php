@@ -25,11 +25,11 @@
                     <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
                     <input type="search" name="cari" value="{{ $cari }}" placeholder="Cari nama menu…" class="h-9 w-52 pl-9 pr-3 rounded-btn border border-line text-[13px]">
                 </div>
-                <select name="kategori" class="h-9 px-3 rounded-btn border border-line text-[13px] bg-surface">
+                <select name="kategori" class="h-9 px-3 rounded-btn border border-line text-[13px] bg-surface" disabled>
                     <option value="">Semua Kategori</option>
                     @foreach (['Makanan', 'Minuman', 'Tambahan'] as $k)<option value="{{ $k }}" @selected($kategori === $k)>{{ $k }}</option>@endforeach
                 </select>
-                <select name="status" class="h-9 px-3 rounded-btn border border-line text-[13px] bg-surface">
+                <select name="status" class="h-9 px-3 rounded-btn border border-line text-[13px] bg-surface" disabled>
                     <option value="">Semua Status</option>
                     @foreach (['Tersedia', 'Habis'] as $s)<option value="{{ $s }}" @selected($status === $s)>{{ $s }}</option>@endforeach
                 </select>

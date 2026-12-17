@@ -39,7 +39,7 @@
                 </div>
                 <div>
                     <label for="status" class="text-[13px] font-bold text-ink">Status</label>
-                    <select id="status" name="status" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                    <select id="status" name="status" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" disabled>
                         @foreach (['Aktif', 'NonAktif'] as $s)
                             <option value="{{ $s }}" @selected(old('status', $channelEdit?->status ?? 'Aktif') === $s)>{{ $s }}</option>
                         @endforeach

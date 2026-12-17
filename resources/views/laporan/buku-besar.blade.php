@@ -10,7 +10,7 @@
     </div>
 
     <x-filter-periode :periode="$periode">
-        <select name="akun" class="h-10 px-3 rounded-btn border border-line text-[14px] bg-surface min-w-[220px]" aria-label="Akun">
+        <select name="akun" class="h-10 px-3 rounded-btn border border-line text-[14px] bg-surface min-w-[220px]" aria-label="Akun" disabled>
             <option value="">Semua Akun</option>
             @foreach ($daftarAkun as $a)
                 <option value="{{ $a->kode_akun }}" @selected($pilih && $a->kode_akun === $pilih->kode_akun)>{{ $a->kode_akun }} {{ $a->nama_akun }}</option>
