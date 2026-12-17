@@ -19,7 +19,7 @@
         </div>
 
         <x-filter-periode :periode="$periode" :keep="['cari']">
-            <select name="supplier" class="h-10 px-3 rounded-btn border border-line text-[14px] bg-surface" disabled>
+            <select name="supplier" class="h-10 px-3 rounded-btn border border-line text-[14px] bg-surface">
                 <option value="">Semua Supplier</option>
                 @foreach ($daftarSupplier as $s)
                     <option value="{{ $s->id_supplier }}" @selected($idSupplier === $s->id_supplier)>{{ $s->nama_supplier }}</option>

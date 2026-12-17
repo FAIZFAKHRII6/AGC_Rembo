@@ -14,7 +14,7 @@
         <div class="relative">
             <label for="periode" class="sr-only">Periode</label>
             <select id="periode" name="periode" x-model="mode" @change="if (mode !== 'custom') $el.form.submit()"
-                    class="h-10 pl-3 pr-9 rounded-btn border border-primary-500 bg-primary-50 text-primary-600 text-[14px] font-semibold min-w-[150px] cursor-pointer" disabled>
+                    class="h-10 pl-3 pr-9 rounded-btn border border-primary-500 bg-primary-50 text-primary-600 text-[14px] font-semibold min-w-[150px] cursor-pointer">
                 @foreach (['hari-ini' => 'Hari ini', 'minggu-ini' => 'Minggu ini', 'bulan-ini' => 'Bulan ini', 'custom' => 'Custom'] as $kode => $label)
                     <option value="{{ $kode }}" @selected($periode->kode === $kode)>{{ $label }}</option>
                 @endforeach

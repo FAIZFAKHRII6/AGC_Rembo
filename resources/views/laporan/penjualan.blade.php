@@ -10,13 +10,13 @@
     </div>
 
     <x-filter-periode :periode="$periode" :keep="['tab', 'cari']">
-        <select name="channel" class="h-10 px-3 rounded-btn border border-line text-[14px] bg-surface" disabled>
+        <select name="channel" class="h-10 px-3 rounded-btn border border-line text-[14px] bg-surface">
             <option value="">Semua Channel</option>
             @foreach ($daftarChannel as $c)
                 <option value="{{ $c->id_channel }}" @selected($idChannel === $c->id_channel)>{{ $c->nama_channel }}</option>
             @endforeach
         </select>
-        <select name="metode" class="h-10 px-3 rounded-btn border border-line text-[14px] bg-surface" disabled>
+        <select name="metode" class="h-10 px-3 rounded-btn border border-line text-[14px] bg-surface">
             <option value="">Semua Metode</option>
             @foreach (['Tunai', 'QRIS', 'Saldo Platform'] as $m)
                 <option value="{{ $m }}" @selected($metode === $m)>{{ $m }}</option>

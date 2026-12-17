@@ -34,7 +34,8 @@
                     @if ($akun)
                         <input value="{{ $akun->label_kategori }}" disabled class="w-full h-11 px-3 mt-1 rounded-btn border border-line text-[14px] bg-subtle text-muted">
                     @else
-                        <select id="kategori" name="kategori" x-model="kategori" required class="w-full h-11 px-3 mt-1 rounded-btn border border-line text-[14px]" disabled>
+                        <select id="kategori" name="kategori" x-model="kategori" required class="w-full h-11 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                           <option value=""></option>
                             <option value="">Pilih kategori</option>
                             @foreach ($panduan as $k => $p)<option value="{{ $k }}">{{ $p['nama'] }}</option>@endforeach
                         </select>

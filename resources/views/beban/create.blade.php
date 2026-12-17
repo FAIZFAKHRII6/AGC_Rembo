@@ -17,7 +17,8 @@
                 </div>
                 <div>
                     <label for="kode_akun" class="text-[13px] font-bold text-ink">Akun COA</label>
-                    <select id="kode_akun" name="kode_akun" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" required disabled>
+                    <select id="kode_akun" name="kode_akun" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" required>
+                        <option value=""></option>
                         @foreach ($daftarAkunBeban as $akun)
                             <option value="{{ $akun->kode_akun }}" @selected(old('kode_akun', $beban->jurnalDebit->kode_akun ?? null) === $akun->kode_akun)>{{ $akun->kode_akun }} - {{ $akun->nama_akun }}</option>
                         @endforeach
