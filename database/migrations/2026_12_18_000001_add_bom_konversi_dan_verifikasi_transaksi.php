@@ -16,7 +16,7 @@ return new class extends Migration
                 $table->decimal('faktor', 14, 4)->default(1);
                 $table->timestamps();
 
-                $table->foreign('bahan_baku_id')->references('id_bahan_baku')->on('bahan_baku')->cascadeOnDelete();
+                $table->index('bahan_baku_id');
             });
         }
 
