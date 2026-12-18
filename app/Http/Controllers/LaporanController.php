@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\BahanBaku;
 use App\Models\Coa;
+use App\Models\DetailPenjualan;
 use App\Models\Laporan;
 use App\Models\Menu;
+use App\Models\PemakaianBahan;
 use App\Models\Pembelian;
 use App\Models\Penjualan;
 use App\Models\Supplier;
@@ -153,9 +155,27 @@ class LaporanController extends Controller
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
+        $penjualanIds = $paginator->getCollection()
+            ->map(fn ($g) => $g->first())
+            ->filter(fn ($r) => $r && $r->sumber === 'penjualan')
+            ->pluck('no_ref')
+            ->unique()
+            ->values();
+
+        $rincianHpp = PemakaianBahan::with('bahanBaku')
+            ->whereIn('id_penjualan', $penjualanIds)
+            ->get()
+            ->groupBy('id_penjualan');
+
+        $menuNota = DetailPenjualan::with('menu')
+            ->whereIn('id_penjualan', $penjualanIds)
+            ->get()
+            ->groupBy('id_penjualan');
+
         return view('laporan.jurnal', [
             'periode' => $p, 'cari' => $cari, 'paginator' => $paginator,
             'totalDebit' => (float) $baris->sum('debit'), 'totalKredit' => (float) $baris->sum('kredit'),
+            'rincianHpp' => $rincianHpp, 'menuNota' => $menuNota,
         ]);
     }
 
