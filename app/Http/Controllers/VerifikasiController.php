@@ -57,13 +57,13 @@ class VerifikasiController extends Controller
         if (in_array($jenis, ['semua', 'beban'])) {
             Beban::with('user')
                 ->when($status !== 'semua', fn ($q) => $q->where('status', $status))
-                ->latest('tanggal')
+                ->latest('tanggal_beban')
                 ->get()
                 ->each(fn ($item) => $daftar->push((object) [
                     'jenis' => 'beban',
                     'label' => 'Beban',
                     'id' => $item->id_beban,
-                    'tanggal' => $item->tanggal,
+                    'tanggal' => $item->tanggal_beban,
                     'keterangan' => $item->keterangan ?? '-',
                     'total' => $item->jumlah ?? 0,
                     'status' => $item->status ?? 'menunggu',
