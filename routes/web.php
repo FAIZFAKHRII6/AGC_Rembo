@@ -14,6 +14,7 @@ use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\PenjualanController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\VerifikasiController;
 use Illuminate\Support\Facades\Route;
 
 // ---------------- AUTENTIKASI ----------------
@@ -88,5 +89,9 @@ Route::middleware(['auth', 'user.aktif'])->group(function () {
             Route::get('/buku-besar', [LaporanController::class, 'bukuBesar'])->name('buku-besar');
             Route::get('/laba-rugi', [LaporanController::class, 'labaRugi'])->name('laba-rugi');
         });
+
+        Route::get('/verifikasi', [VerifikasiController::class, 'index'])->name('verifikasi.index');
+        Route::post('/verifikasi/{jenis}/{id}/setujui', [VerifikasiController::class, 'setujui'])->name('verifikasi.setujui');
+        Route::post('/verifikasi/{jenis}/{id}/tolak', [VerifikasiController::class, 'tolak'])->name('verifikasi.tolak');
     });
 });
