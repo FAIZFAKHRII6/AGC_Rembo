@@ -53,14 +53,53 @@
                                     <p class="text-ink">{{ \Carbon\Carbon::parse($awal->tgl)->translatedFormat($formatTgl) }}</p>
                                 </td>
                             @endif
-                            <td class="{{ $garis }} px-3 py-1.5 text-ink">{{ $r->nama_akun }}</td>
+                            <td class="{{ $garis }} px-3 py-1.5 text-ink {{ $r->kredit > 0 ? 'pl-8' : '' }}">{{ $r->nama_akun }}</td>
                             <td class="{{ $garis }} px-3 py-1.5 text-right whitespace-nowrap">{{ $r->debit > 0 ? rupiah($r->debit) : '' }}</td>
                             <td class="{{ $garis }} px-3 py-1.5 text-right whitespace-nowrap">{{ $r->kredit > 0 ? rupiah($r->kredit) : '' }}</td>
                         </tr>
                     @endforeach
                     {{-- Uraian transaksi (catatan di bawah kedua sisi jurnal) --}}
+                    @php
+                        $isPenjualan = $awal->sumber === 'penjualan';
+                        $daftarMenu = $isPenjualan ? ($menuNota[$awal->no_ref] ?? collect()) : collect();
+                        $rincian = $isPenjualan ? ($rincianHpp[$awal->no_ref] ?? collect()) : collect();
+                        $teksMenu = $daftarMenu->map(fn ($d) => $d->qty . '× ' . ($d->menu->nama_menu ?? '-'))->implode(', ');
+                    @endphp
                     <tr class="{{ $latar }}">
-                        <td class="{{ $garis }} px-3 py-1 text-[12px] italic text-muted">({{ $awal->ket }})</td>
+                        <td class="{{ $garis }} px-3 py-1 text-[12px] italic text-muted">
+                            ({{ $awal->ket }})@if ($teksMenu !== '') {{ $teksMenu }}@endif
+                            @if ($rincian->isNotEmpty())
+                                <details class="mt-1 not-italic">
+                                    <summary class="cursor-pointer text-primary-600 hover:underline font-medium">Lihat rincian HPP</summary>
+                                    <table class="mt-2 w-full border-collapse text-[12px] bg-white">
+                                        <thead>
+                                            <tr class="bg-neutral-100 text-left">
+                                                <th class="{{ $garis }} px-2 py-1">Bahan baku</th>
+                                                <th class="{{ $garis }} px-2 py-1 text-right">Jumlah pakai</th>
+                                                <th class="{{ $garis }} px-2 py-1 text-right">Harga rata-rata / satuan</th>
+                                                <th class="{{ $garis }} px-2 py-1 text-right">Subtotal</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($rincian as $item)
+                                                <tr>
+                                                    <td class="{{ $garis }} px-2 py-1">{{ $item->bahanBaku->nama_bahan ?? '-' }}</td>
+                                                    <td class="{{ $garis }} px-2 py-1 text-right">{{ number_format((float) $item->jumlah_pakai, 2, ',', '.') }} {{ $item->bahanBaku->satuan ?? '' }}</td>
+                                                    <td class="{{ $garis }} px-2 py-1 text-right">Rp {{ number_format((float) $item->harga_pokok, 2, ',', '.') }}</td>
+                                                    <td class="{{ $garis }} px-2 py-1 text-right">Rp {{ number_format((float) $item->subtotal, 2, ',', '.') }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                        <tfoot>
+                                            <tr class="font-bold bg-primary-50">
+                                                <td colspan="3" class="{{ $garis }} px-2 py-1">Total HPP (= debit Harga Pokok Penjualan)</td>
+                                                <td class="{{ $garis }} px-2 py-1 text-right">Rp {{ number_format((float) $rincian->sum('subtotal'), 0, ',', '.') }}</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </details>
+                            @endif
+                        </td>
                         <td class="{{ $garis }}"></td>
                         <td class="{{ $garis }}"></td>
                     </tr>
