@@ -155,22 +155,41 @@ class LaporanController extends Controller
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
-        $penjualanIds = $paginator->getCollection()
+        $noRefs = $paginator->getCollection()
             ->map(fn ($g) => $g->first())
-            ->filter(fn ($r) => $r && $r->sumber === 'penjualan')
+            ->filter(fn ($r) => $r && strtolower((string) $r->sumber) === 'penjualan')
             ->pluck('no_ref')
             ->unique()
             ->values();
 
-        $rincianHpp = PemakaianBahan::with('bahanBaku')
+        $penjualanMap = Penjualan::whereIn('no_nota', $noRefs)
+            ->orWhereIn('id_penjualan', $noRefs)
+            ->get(['id_penjualan', 'no_nota']);
+
+        $penjualanIds = $penjualanMap->pluck('id_penjualan')->unique()->values();
+        $notaToId = $penjualanMap->pluck('id_penjualan', 'no_nota');
+
+        $rincianById = PemakaianBahan::with('bahanBaku')
             ->whereIn('id_penjualan', $penjualanIds)
             ->get()
             ->groupBy('id_penjualan');
 
-        $menuNota = DetailPenjualan::with('menu')
+        $menuById = DetailPenjualan::with('menu')
             ->whereIn('id_penjualan', $penjualanIds)
             ->get()
             ->groupBy('id_penjualan');
+
+        $rincianHpp = collect();
+        $menuNota = collect();
+        foreach ($noRefs as $ref) {
+            $id = $notaToId[$ref] ?? $ref;
+            if (isset($rincianById[$id])) {
+                $rincianHpp[$ref] = $rincianById[$id];
+            }
+            if (isset($menuById[$id])) {
+                $menuNota[$ref] = $menuById[$id];
+            }
+        }
 
         return view('laporan.jurnal', [
             'periode' => $p, 'cari' => $cari, 'paginator' => $paginator,
