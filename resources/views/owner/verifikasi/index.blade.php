@@ -63,11 +63,11 @@
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             @if ($row->status === 'menunggu')
-                                <form method="POST" action="{{ route('owner.verifikasi.setujui', [$row->jenis, $row->id]) }}" class="inline">
+                                <form method="POST" action="{{ route('verifikasi.setujui', [$row->jenis, $row->id]) }}" class="inline">
                                     @csrf
                                     <button type="submit" class="px-3 py-1 rounded-btn bg-success-600 text-white text-[12px] font-semibold hover:bg-success-700">Setujui</button>
                                 </form>
-                                <form method="POST" action="{{ route('owner.verifikasi.tolak', [$row->jenis, $row->id]) }}" class="inline ml-1" onsubmit="const a = prompt('Alasan penolakan (wajib diisi):'); if (!a || !a.trim()) return false; this.querySelector('[name=alasan_ditolak]').value = a.trim(); return true;">
+                                <form method="POST" action="{{ route('verifikasi.tolak', [$row->jenis, $row->id]) }}" class="inline ml-1" onsubmit="const a = prompt('Alasan penolakan (wajib diisi):'); if (!a || !a.trim()) return false; this.querySelector('[name=alasan_ditolak]').value = a.trim(); return true;">
                                     @csrf
                                     <input type="hidden" name="alasan_ditolak" value="">
                                     <button type="submit" class="px-3 py-1 rounded-btn bg-danger-600 text-white text-[12px] font-semibold hover:bg-danger-700">Tolak</button>
