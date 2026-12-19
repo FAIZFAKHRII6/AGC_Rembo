@@ -21,7 +21,7 @@
                         <td class="px-5 py-2">{{ $p->no_pesanan_channel ?: '-' }}</td>
                         <td class="px-5 py-2 text-muted">{{ $p->user->name }}</td>
                         <td class="px-5 py-2 text-right font-bold text-ink">{{ rupiah($p->total_penjualan) }}</td>
-                        <td class="px-5 py-2"><x-aksi-baris :lihat="route('penjualan.show', $p)" :edit="route('penjualan.edit', $p)" /></td>
+                        <td class="px-5 py-2"><x-aksi-baris :lihat="route('penjualan.show', $p)" /></td>
                     </tr>
                 @empty
                     <tr><td colspan="7" class="px-5 py-8 text-center text-muted">Belum ada penjualan online.</td></tr>
