@@ -60,7 +60,7 @@
                     @foreach ($b->baris as $r)
                         <tr>
                             <td class="{{ $garis }} px-3 py-1.5 whitespace-nowrap">{{ \Carbon\Carbon::parse($r->tgl)->format('d/m/Y') }}</td>
-                            <td class="{{ $garis }} px-3 py-1.5">{{ $r->ket }}</td>
+                            <td class="{{ $garis }} px-3 py-1.5">{{ $r->lawan_akun ?? $r->ket }}</td>
                             <td class="{{ $garis }} px-3 py-1.5 text-right whitespace-nowrap">{{ $r->debit > 0 ? angka($r->debit, 0) : '' }}</td>
                             <td class="{{ $garis }} px-3 py-1.5 text-right whitespace-nowrap">{{ $r->kredit > 0 ? angka($r->kredit, 0) : '' }}</td>
                             <td class="{{ $garis }} px-3 py-1.5 text-right whitespace-nowrap">{{ angka($r->saldo, 0) }}</td>
