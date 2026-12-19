@@ -20,7 +20,7 @@
                         <td class="px-5 py-2 font-medium">{{ $p->supplier->nama_supplier }}</td>
                         <td class="px-5 py-2 text-muted">{{ $p->user->name }}</td>
                         <td class="px-5 py-2 text-right font-bold text-ink">{{ rupiah($p->total_pembelian) }}</td>
-                        <td class="px-5 py-2"><x-aksi-baris :lihat="route('pembelian.show', $p)" :edit="route('pembelian.edit', $p)" /></td>
+                        <td class="px-5 py-2"><x-aksi-baris :lihat="route('pembelian.show', $p)" /></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="px-5 py-8 text-center text-muted">Belum ada pembelian.</td></tr>
