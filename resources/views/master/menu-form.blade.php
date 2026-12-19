@@ -71,8 +71,14 @@
                                         <template x-for="b in bahan" :key="b.id"><option :value="b.id" x-text="b.nama" :selected="b.id == r.id"></option></template>
                                     </select>
                                 </td>
-                                <td class="px-4 py-2"><input type="number" step="0.001" min="0.001" :name="'resep[' + idx + '][jumlah_pakai]'" x-model.number="r.jumlah" class="w-full h-9 text-center rounded-btn border border-line text-[14px]"></td>
-                                <td class="px-4 py-2 text-muted" x-text="satuan(r)"></td>
+                                <td class="px-4 py-2"><input type="number" step="0.001" min="0.001" x-model.number="r.jumlah" class="w-full h-9 text-center rounded-btn border border-line text-[14px]"><input type="hidden" :name="'resep[' + idx + '][jumlah_pakai]'" :value="jumlahDasar(r)"></td>
+                                <td class="px-4 py-2">
+                                    <select x-model="r.satuan" class="w-full h-9 px-2 rounded-btn border border-line text-[14px]">
+                                        <template x-for="opt in opsiSatuan(r)" :key="opt.nama">
+                                            <option :value="opt.nama" x-text="opt.nama" :selected="opt.nama === (r.satuan || satuan(r))"></option>
+                                        </template>
+                                    </select>
+                                </td>
                                 <td class="px-4 py-2 text-right font-bold" x-text="rupiah(biaya(r))"></td>
                                 <td class="px-4 py-2 text-center"><button type="button" @click="kurangiBaris(idx)" class="text-muted hover:text-ink font-bold text-[18px] leading-none" aria-label="Buang baris resep">&times;</button></td>
                             </tr>
@@ -99,7 +105,7 @@
     <script>
         function formMenuResep(awal) {
             let kunci = 0;
-            const baru = (r = { id: '', jumlah: 1 }) => ({ key: ++kunci, id: r.id, jumlah: r.jumlah });
+            const baru = (r = { id: '', jumlah: 1, satuan: '' }) => ({ key: ++kunci, id: r.id, jumlah: r.jumlah, satuan: r.satuan || '' });
 
             return {
                 bahan: awal.bahan,
@@ -111,7 +117,23 @@
                 kurangiBaris(idx) { this.baris.length > 1 ? this.baris.splice(idx, 1) : Object.assign(this.baris[0], baru()); },
                 cari(r) { return this.bahan.find(b => b.id == r.id); },
                 satuan(r) { const b = this.cari(r); return b ? b.satuan : '–'; },
-                biaya(r) { const b = this.cari(r); return b ? (Number(r.jumlah) || 0) * b.harga : 0; },
+                opsiSatuan(r) {
+                    const b = this.cari(r);
+                    if (!b) return [{ nama: '–', faktor: 1 }];
+                    const s = (b.satuan || '').toLowerCase();
+                    if (s === 'kg') return [{ nama: 'kg', faktor: 1 }, { nama: 'gram', faktor: 0.001 }];
+                    if (s === 'liter' || s === 'l') return [{ nama: b.satuan, faktor: 1 }, { nama: 'ml', faktor: 0.001 }];
+                    return [{ nama: b.satuan, faktor: 1 }];
+                },
+                faktor(r) {
+                    const opsi = this.opsiSatuan(r);
+                    const pilih = opsi.find(o => o.nama === r.satuan) || opsi[0];
+                    return pilih ? pilih.faktor : 1;
+                },
+                jumlahDasar(r) {
+                    return Math.round(((Number(r.jumlah) || 0) * this.faktor(r)) * 1000000) / 1000000;
+                },
+                biaya(r) { const b = this.cari(r); return b ? (Number(r.jumlah) || 0) * this.faktor(r) * b.harga : 0; },
                 hpp() { return this.baris.reduce((t, r) => t + this.biaya(r), 0); },
                 margin() { return (Number(this.hargaJual) || 0) - this.hpp(); },
                 persen() { return this.hargaJual > 0 ? Math.round(this.margin() / this.hargaJual * 1000) / 10 : 0; },
