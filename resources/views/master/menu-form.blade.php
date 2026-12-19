@@ -73,11 +73,16 @@
                                 </td>
                                 <td class="px-4 py-2"><input type="number" step="0.001" min="0.001" x-model.number="r.jumlah" class="w-full h-9 text-center rounded-btn border border-line text-[14px]"><input type="hidden" :name="'resep[' + idx + '][jumlah_pakai]'" :value="jumlahDasar(r)"></td>
                                 <td class="px-4 py-2">
-                                    <select x-model="r.satuan" class="w-full h-9 px-2 rounded-btn border border-line text-[14px]">
-                                        <template x-for="opt in opsiSatuan(r)" :key="opt.nama">
-                                            <option :value="opt.nama" x-text="opt.nama" :selected="opt.nama === (r.satuan || satuan(r))"></option>
-                                        </template>
-                                    </select>
+                                    <template x-if="opsiSatuan(r).length > 1">
+                                        <select x-model="r.satuan" class="w-full h-9 px-2 rounded-btn border border-line text-[14px]">
+                                            <template x-for="opt in opsiSatuan(r)" :key="opt.nama">
+                                                <option :value="opt.nama" x-text="opt.nama" :selected="opt.nama === (r.satuan || satuan(r))"></option>
+                                            </template>
+                                        </select>
+                                    </template>
+                                    <template x-if="opsiSatuan(r).length <= 1">
+                                        <span class="text-muted" x-text="satuan(r)"></span>
+                                    </template>
                                 </td>
                                 <td class="px-4 py-2 text-right font-bold" x-text="rupiah(biaya(r))"></td>
                                 <td class="px-4 py-2 text-center"><button type="button" @click="kurangiBaris(idx)" class="text-muted hover:text-ink font-bold text-[18px] leading-none" aria-label="Buang baris resep">&times;</button></td>
