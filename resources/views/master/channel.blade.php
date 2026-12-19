@@ -73,14 +73,10 @@
                             </td>
                             <td class="px-5 py-3 text-right text-muted">{{ $c->penjualan_count }}</td>
                             <td class="px-5 py-3">
-                                @if ($c->isDiTempat())
-                                    <div class="flex justify-end items-center gap-3"><span class="text-[12px] text-muted">Bawaan sistem</span><a href="{{ route('channel.index', ['lihat' => $c->id_channel]) }}" class="px-3 py-1.5 rounded-btn border border-line text-[12px] font-bold hover:bg-subtle">Lihat</a></div>
-                                @else
-                                    <div class="flex justify-end gap-2">
-                                        <a href="{{ route('channel.index', ['lihat' => $c->id_channel]) }}" class="px-3 py-1.5 rounded-btn border border-line text-[12px] font-bold hover:bg-subtle">Lihat</a>
-                                        <a href="{{ route('channel.index', ['edit' => $c->id_channel]) }}" class="px-3 py-1.5 rounded-btn border border-primary-500 text-[12px] font-bold text-primary-600 hover:bg-primary-50">Edit</a>
-                                    </div>
-                                @endif
+                                <div class="flex justify-end gap-2">
+                                    <a href="{{ route('channel.index', ['lihat' => $c->id_channel]) }}" class="px-3 py-1.5 rounded-btn border border-line text-[12px] font-bold hover:bg-subtle">Lihat</a>
+                                    <a href="{{ route('channel.index', ['edit' => $c->id_channel]) }}" class="px-3 py-1.5 rounded-btn border border-primary-500 text-[12px] font-bold text-primary-600 hover:bg-primary-50">Edit</a>
+                                </div>
                             </td>
                         </tr>
                     @endforeach
