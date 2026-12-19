@@ -8,7 +8,6 @@
             <a href="{{ route('pembelian.index') }}" class="text-[13px] text-muted hover:text-ink">&larr; Kembali ke riwayat</a>
             <h2 class="text-[22px] font-bold text-ink mt-1">Nota {{ $pembelian->no_nota }}</h2>
         </div>
-        <a href="{{ route('pembelian.edit', $pembelian) }}" class="px-4 py-2 bg-primary-600 text-white rounded-btn text-[14px] font-bold hover:bg-primary-500">Edit</a>
     </div>
 
     <div class="space-y-6">
