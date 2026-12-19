@@ -208,15 +208,20 @@ class LaporanController extends Controller
         // Saldo awal tiap akun = saldo sampai sehari sebelum periode; mutasi periode dikelompokkan per akun.
         $sebelum = Laporan::mutasiPerAkun(null, $p->dari->copy()->subDay());
         $mutasi = Laporan::jurnalUmum($p->dari, $p->sampai, null, null, null, false)->groupBy('kode_akun');
+        $perTransaksi = $mutasi->flatten()->groupBy(fn ($r) => $r->sumber . '|' . $r->no_ref);
 
-        $buku = ($pilih ? collect([$pilih]) : $daftarAkun)->map(function ($akun) use ($sebelum, $mutasi) {
+        $buku = ($pilih ? collect([$pilih]) : $daftarAkun)->map(function ($akun) use ($sebelum, $mutasi, $perTransaksi) {
             $s = $sebelum->get($akun->kode_akun);
             $saldoAwal = $akun->hitungSaldo((float) ($s->d ?? 0), (float) ($s->k ?? 0));
 
             $saldo = $saldoAwal;
-            $baris = $mutasi->get($akun->kode_akun, collect())->map(function ($r) use ($akun, &$saldo) {
+            $baris = $mutasi->get($akun->kode_akun, collect())->map(function ($r) use ($akun, &$saldo, $perTransaksi) {
                 $saldo += $akun->saldo_normal === 'Debit' ? $r->debit - $r->kredit : $r->kredit - $r->debit;
                 $r->saldo = $saldo;
+                $grup = $perTransaksi->get($r->sumber . '|' . $r->no_ref, collect());
+                $lawan = $grup->filter(fn ($x) => $r->debit > 0 ? $x->kredit > 0 : $x->debit > 0)
+                    ->pluck('nama_akun')->unique()->implode(', ');
+                $r->lawan_akun = $lawan !== '' ? $lawan : $r->ket;
 
                 return $r;
             });
