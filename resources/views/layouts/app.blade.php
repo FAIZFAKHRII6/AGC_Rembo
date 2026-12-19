@@ -81,6 +81,7 @@
                     <x-nav-link route="channel.index" icon="share-2">Channel Penjualan</x-nav-link>
                 @else
                     <x-nav-link route="owner.dashboard" icon="house">Dashboard</x-nav-link>
+                    <x-nav-link route="verifikasi.index" aktif="verifikasi.*" icon="check-circle">Verifikasi Transaksi</x-nav-link>
 
                     <x-nav-heading>Laporan Operasional</x-nav-heading>
                     <x-nav-link route="laporan.penjualan" icon="bar-chart-2">Laporan Penjualan</x-nav-link>
