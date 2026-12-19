@@ -27,7 +27,7 @@
             <thead>
                 {{-- Judul: satu sel digabung (merge) dan rata tengah, sama seperti Buku Besar --}}
                 <tr class="bg-primary-600 text-white">
-                    <th colspan="4" class="{{ $garis }} px-3 py-4 text-center font-bold leading-snug">
+                    <th colspan="5" class="{{ $garis }} px-3 py-4 text-center font-bold leading-snug">
                         <p>AGC REMBO</p>
                         <p>Jurnal Umum</p>
                         <p>Periode {{ $periode->label() }}</p>
@@ -36,6 +36,7 @@
                 <tr class="bg-neutral-100 font-bold text-center">
                     <th class="{{ $garis }} px-3 py-1.5 w-40">Tanggal</th>
                     <th class="{{ $garis }} px-3 py-1.5">Keterangan</th>
+                    <th class="{{ $garis }} px-3 py-1.5 w-28">Kode Akun</th>
                     <th class="{{ $garis }} px-3 py-1.5 w-44">Debit (Rp)</th>
                     <th class="{{ $garis }} px-3 py-1.5 w-44">Kredit (Rp)</th>
                 </tr>
@@ -54,6 +55,7 @@
                                 </td>
                             @endif
                             <td class="{{ $garis }} px-3 py-1.5 text-ink {{ $r->kredit > 0 ? 'pl-8' : '' }}">{{ $r->nama_akun }}</td>
+                            <td class="{{ $garis }} px-3 py-1.5 text-center text-muted">{{ $r->kode_akun }}</td>
                             <td class="{{ $garis }} px-3 py-1.5 text-right whitespace-nowrap">{{ $r->debit > 0 ? rupiah($r->debit) : '' }}</td>
                             <td class="{{ $garis }} px-3 py-1.5 text-right whitespace-nowrap">{{ $r->kredit > 0 ? rupiah($r->kredit) : '' }}</td>
                         </tr>
@@ -67,7 +69,7 @@
                     @endphp
                     <tr class="{{ $latar }}">
                         <td class="{{ $garis }} px-3 py-1 text-[12px] italic text-muted">
-                            ({{ $awal->ket }})@if ($teksMenu !== '') {{ $teksMenu }}@endif
+                            ({{ $awal->ket }}) <span class="font-semibold not-italic text-ink ml-1">{{ $awal->no_ref }}</span> <span class="ml-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold not-italic">{{ ucfirst($awal->sumber) }}</span>@if ($teksMenu !== '') {{ $teksMenu }}@endif
                             @if ($rincian->isNotEmpty())
                                 <details class="mt-1 not-italic">
                                     <summary class="cursor-pointer text-primary-600 hover:underline font-medium">Lihat rincian HPP</summary>
@@ -102,15 +104,16 @@
                         </td>
                         <td class="{{ $garis }}"></td>
                         <td class="{{ $garis }}"></td>
+                        <td class="{{ $garis }}"></td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="{{ $garis }} px-3 py-10 text-center text-muted">Belum ada jurnal pada periode ini.</td></tr>
+                    <tr><td colspan="5" class="{{ $garis }} px-3 py-10 text-center text-muted">Belum ada jurnal pada periode ini.</td></tr>
                 @endforelse
             </tbody>
             @if ($paginator->total() > 0)
                 <tfoot>
                     <tr class="font-bold bg-primary-50">
-                        <td colspan="2" class="{{ $garis }} px-3 py-2.5 text-right">
+                        <td colspan="3" class="{{ $garis }} px-3 py-2.5 text-right">
                             Total seluruh periode
                             <span @class(['ml-2 px-3 py-0.5 rounded-full text-[12px]', 'bg-success-50 text-success-700' => abs($totalDebit - $totalKredit) < 0.01, 'bg-danger-50 text-danger-700' => abs($totalDebit - $totalKredit) >= 0.01])>{{ abs($totalDebit - $totalKredit) < 0.01 ? 'Balance' : 'Tidak balance' }}</span>
                         </td>
