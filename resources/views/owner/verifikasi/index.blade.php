@@ -9,6 +9,13 @@
         <p class="text-[14px] text-muted mt-1">Periksa dan setujui transaksi sebelum masuk ke Jurnal Umum, Laba Rugi, dan memperbarui stok bahan baku.</p>
     </div>
 
+    @php $jumlahMenunggu = $daftar->where('status', 'menunggu')->count(); @endphp
+    @if ($jumlahMenunggu > 0)
+        <div class="mb-4 p-4 rounded-card border border-amber-300 bg-amber-50 text-amber-900 text-[14px] font-medium">
+            Ada <strong>{{ $jumlahMenunggu }}</strong> transaksi yang menunggu verifikasi Anda.
+        </div>
+    @endif
+
     <form method="GET" class="mb-4 flex flex-wrap gap-3 items-center">
         <select name="jenis" class="h-10 px-3 rounded-btn border border-line text-[14px] bg-surface" onchange="this.form.submit()">
             <option value="semua" @selected($jenis === 'semua')>Semua Jenis</option>
@@ -65,12 +72,12 @@
                             @if ($row->status === 'menunggu')
                                 <form method="POST" action="{{ route('verifikasi.setujui', [$row->jenis, $row->id]) }}" class="inline">
                                     @csrf
-                                    <button type="submit" class="px-3 py-1 rounded-btn bg-success-600 text-white text-[12px] font-semibold hover:bg-success-700">Setujui</button>
+                                    <button type="submit" class="px-3 py-1 rounded-btn bg-emerald-600 text-white text-[12px] font-semibold hover:bg-emerald-700" style="background-color:#059669;color:#fff">Setujui</button>
                                 </form>
                                 <form method="POST" action="{{ route('verifikasi.tolak', [$row->jenis, $row->id]) }}" class="inline ml-1" onsubmit="const a = prompt('Alasan penolakan (wajib diisi):'); if (!a || !a.trim()) return false; this.querySelector('[name=alasan_ditolak]').value = a.trim(); return true;">
                                     @csrf
                                     <input type="hidden" name="alasan_ditolak" value="">
-                                    <button type="submit" class="px-3 py-1 rounded-btn bg-danger-600 text-white text-[12px] font-semibold hover:bg-danger-700">Tolak</button>
+                                    <button type="submit" class="px-3 py-1 rounded-btn bg-rose-600 text-white text-[12px] font-semibold hover:bg-rose-700" style="background-color:#e11d48;color:#fff">Tolak</button>
                                 </form>
                             @else
                                 <span class="text-[12px] text-muted">Selesai</span>
