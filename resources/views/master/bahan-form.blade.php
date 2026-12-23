@@ -24,12 +24,12 @@
                 </div>
                 <div>
                     <label for="harga_rata_rata" class="text-[13px] font-bold text-ink">Harga Rata-Rata (Rp per satuan)</label>
-                    <input id="harga_rata_rata" type="text" inputmode="decimal" data-uang autocomplete="off" name="harga_rata_rata" value="{{ old('harga_rata_rata', $bahanEdit->harga_rata_rata ?? 0) }}" required placeholder="Contoh: 45000" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                    <input id="harga_rata_rata" type="text" inputmode="decimal" data-uang autocomplete="off" name="harga_rata_rata" value="{{ old('harga_rata_rata', $bahanEdit->harga_rata_rata ?? 0) }}" required @readonly(isset($bahanEdit)) placeholder="Contoh: 45000" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]{{ isset($bahanEdit) ? ' bg-subtle text-muted' : '' }}">
                     <p class="mt-1 text-[11px] text-muted">Dasar hitungan HPP dan nilai persediaan; diperbarui otomatis saat ada pembelian.</p>
                 </div>
                 <div>
                     <label for="stok" class="text-[13px] font-bold text-ink">Stok Saat Ini</label>
-                    <input id="stok" type="number" step="0.001" min="0" name="stok" value="{{ old('stok', $bahanEdit->stok ?? 0) }}" required class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                    <input id="stok" type="number" step="0.001" min="0" name="stok" value="{{ old('stok', $bahanEdit->stok ?? 0) }}" required @readonly(isset($bahanEdit)) class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]{{ isset($bahanEdit) ? ' bg-subtle text-muted' : '' }}">
                     <p class="mt-1 text-[11px] text-muted">Normalnya berubah lewat Pembelian dan penjualan.</p>
                 </div>
                 <div>
