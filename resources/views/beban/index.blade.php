@@ -20,7 +20,7 @@
                         <td class="px-5 py-2 font-medium">{{ $b->jurnalDebit?->akun?->nama_akun ?? '-' }}</td>
                         <td class="px-5 py-2 text-muted">{{ $b->user->name }}</td>
                         <td class="px-5 py-2 text-right font-bold text-ink">{{ rupiah($b->total) }}</td>
-                        <td class="px-5 py-2"><x-aksi-baris :lihat="route('beban.show', $b)" :edit="route('beban.edit', $b)" /></td>
+                        <td class="px-5 py-2"><x-aksi-baris :lihat="route('beban.show', $b)" /></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="px-5 py-8 text-center text-muted">Belum ada beban tercatat.</td></tr>
