@@ -70,6 +70,11 @@
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             @if ($row->status === 'menunggu')
+                                @if ($row->jenis === 'pembelian')
+                                    <a href="{{ route('pembelian.show', $row->id) }}" class="px-2.5 py-1 rounded-btn border border-line text-[12px] font-semibold text-ink hover:bg-subtle mr-1">Lihat</a>
+                                @elseif ($row->jenis === 'penjualan')
+                                    <a href="{{ route('penjualan.show', $row->id) }}" class="px-2.5 py-1 rounded-btn border border-line text-[12px] font-semibold text-ink hover:bg-subtle mr-1">Lihat</a>
+                                @endif
                                 <form method="POST" action="{{ route('verifikasi.setujui', [$row->jenis, $row->id]) }}" class="inline">
                                     @csrf
                                     <button type="submit" class="px-3 py-1 rounded-btn bg-emerald-600 text-white text-[12px] font-semibold hover:bg-emerald-700" style="background-color:#059669;color:#fff">Setujui</button>
