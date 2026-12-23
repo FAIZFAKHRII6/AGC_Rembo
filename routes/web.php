@@ -39,11 +39,9 @@ Route::middleware(['auth', 'user.aktif'])->group(function () {
         Route::get('/penjualan/online/tambah', [PenjualanController::class, 'tambahOnline'])->name('penjualan.online.tambah');
         Route::post('/penjualan', [PenjualanController::class, 'store'])->name('penjualan.store');
         Route::get('/penjualan/{penjualan}', [PenjualanController::class, 'show'])->whereNumber('penjualan')->name('penjualan.show');
-        Route::get('/penjualan/{penjualan}/ubah', [PenjualanController::class, 'edit'])->whereNumber('penjualan')->name('penjualan.edit');
-        Route::put('/penjualan/{penjualan}', [PenjualanController::class, 'update'])->whereNumber('penjualan')->name('penjualan.update');
 
-        Route::resource('pembelian', PembelianController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update']);
-        Route::resource('beban', BebanController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update']);
+        Route::resource('pembelian', PembelianController::class)->only(['index', 'create', 'store', 'show']);
+        Route::resource('beban', BebanController::class)->only(['index', 'create', 'store', 'show']);
 
         // Data master tidak dihapus (riwayat transaksi harus utuh): hanya tambah dan ubah.
         Route::resource('pelanggan', PelangganController::class)->only(['index', 'store', 'update']);
