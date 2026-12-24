@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BahanBaku;
 use App\Models\Beban;
 use App\Models\Pembelian;
 use App\Models\Penjualan;
@@ -84,7 +83,7 @@ class VerifikasiController extends Controller
         $transaksi = match ($jenis) {
             'pembelian' => Pembelian::with(['supplier', 'user', 'verifikator', 'detail.bahanBaku', 'jurnal.akun'])->findOrFail($id),
             'penjualan' => Penjualan::with(['channel', 'pelanggan', 'user', 'verifikator', 'detail.menu', 'pemakaian.bahanBaku', 'jurnal.akun'])->findOrFail($id),
-            'beban' => Beban::with(['user', 'verifikator', 'jurnalDebit.akun', 'jurnal.akun'])->findOrFail($id),
+            'beban' => Beban::with(['user', 'verifikator', 'akun', 'jurnalDebit.akun', 'jurnal.akun'])->findOrFail($id),
             default => abort(404),
         };
 
@@ -98,41 +97,14 @@ class VerifikasiController extends Controller
     {
         try {
             DB::transaction(function () use ($jenis, $id) {
-                $model = $this->cariTransaksi($jenis, $id);
+                $model = $this->cariTransaksi($jenis, $id, true);
 
-                if (($model->status ?? 'menunggu') === 'terverifikasi') {
+                if (($model->status ?? 'menunggu') !== 'menunggu') {
                     return;
                 }
 
-                if ($jenis === 'penjualan') {
-                    $model->load('detail.menu.resep.konversi');
-                    foreach ($model->detail as $detail) {
-                        foreach ($detail->menu->resep ?? [] as $resep) {
-                            $faktor = $resep->konversi->faktor ?? 1;
-                            $butuh = $resep->qty * $faktor * $detail->qty;
-                            $bahan = BahanBaku::where('id_bahan_baku', $resep->id_bahan_baku)->lockForUpdate()->first();
-                            if (! $bahan || $bahan->stok < $butuh) {
-                                $nama = $bahan->nama_bahan ?? 'Bahan Baku';
-                                throw new \RuntimeException("Stok {$nama} tidak cukup");
-                            }
-                            $bahan->decrement('stok', $butuh);
-                        }
-                    }
-                } elseif ($jenis === 'pembelian') {
-                    $model->load('detail.konversi');
-                    foreach ($model->detail as $detail) {
-                        $faktor = $detail->konversi->faktor ?? 1;
-                        $masuk = $detail->qty * $faktor;
-                        $bahan = BahanBaku::where('id_bahan_baku', $detail->id_bahan_baku)->lockForUpdate()->first();
-                        if ($bahan && $masuk > 0) {
-                            $nilaiLama = $bahan->stok * ($bahan->harga_per_satuan_dasar ?? 0);
-                            $nilaiBaru = $detail->qty * $detail->harga_beli;
-                            $stokBaru = $bahan->stok + $masuk;
-                            $bahan->stok = $stokBaru;
-                            $bahan->harga_per_satuan_dasar = $stokBaru > 0 ? ($nilaiLama + $nilaiBaru) / $stokBaru : 0;
-                            $bahan->save();
-                        }
-                    }
+                if (! $model->jurnal()->exists()) {
+                    $model->posting();
                 }
 
                 $model->status = 'terverifikasi';
@@ -154,23 +126,40 @@ class VerifikasiController extends Controller
             'alasan_ditolak' => ['required', 'string', 'max:500'],
         ]);
 
-        $model = $this->cariTransaksi($jenis, $id);
-        $model->status = 'ditolak';
-        $model->diverifikasi_oleh = auth()->id();
-        $model->diverifikasi_pada = now();
-        $model->alasan_ditolak = $request->input('alasan_ditolak');
-        $model->save();
+        try {
+            DB::transaction(function () use ($request, $jenis, $id) {
+                $model = $this->cariTransaksi($jenis, $id, true);
 
-        return back()->with('pesan_sukses', 'Transaksi ditolak dengan alasan.');
+                if (($model->status ?? 'menunggu') !== 'menunggu') {
+                    return;
+                }
+
+                if ($model->jurnal()->exists()) {
+                    $model::batalkanEfek($model);
+                }
+
+                $model->status = 'ditolak';
+                $model->diverifikasi_oleh = auth()->id();
+                $model->diverifikasi_pada = now();
+                $model->alasan_ditolak = $request->input('alasan_ditolak');
+                $model->save();
+            });
+
+            return back()->with('pesan_sukses', 'Transaksi ditolak dengan alasan.');
+        } catch (\Throwable $e) {
+            return back()->with('pesan_error', $e->getMessage());
+        }
     }
 
-    private function cariTransaksi(string $jenis, int $id)
+    private function cariTransaksi(string $jenis, int $id, bool $lock = false)
     {
-        return match ($jenis) {
-            'pembelian' => Pembelian::findOrFail($id),
-            'penjualan' => Penjualan::findOrFail($id),
-            'beban' => Beban::findOrFail($id),
+        $query = match ($jenis) {
+            'pembelian' => Pembelian::query(),
+            'penjualan' => Penjualan::query(),
+            'beban' => Beban::query(),
             default => abort(404),
         };
+
+        return $lock ? $query->lockForUpdate()->findOrFail($id) : $query->findOrFail($id);
     }
 }
