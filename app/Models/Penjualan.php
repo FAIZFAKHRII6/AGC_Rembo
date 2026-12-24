@@ -90,8 +90,8 @@ class Penjualan extends Model
     }
 
     /**
-     * Catat penjualan di tempat / online:
-     * validasi stok berdasarkan resep, potong stok, catat HPP, lalu jurnal seimbang.
+     * Catat penjualan di tempat / online dengan status menunggu verifikasi Owner.
+     * Pemotongan stok, HPP, dan jurnal dilakukan saat verifikasi melalui posting().
      */
     public static function catat(array $data, User $user): self
     {
@@ -111,7 +111,6 @@ class Penjualan extends Model
         }
 
         return DB::transaction(function () use ($data, $user, $online, $noPesanan) {
-            $kebutuhan = [];
             $detailData = [];
             $totalBruto = 0;
 
@@ -124,24 +123,12 @@ class Penjualan extends Model
                 $subtotal = $qty * $harga;
                 $totalBruto += $subtotal;
 
-                $detailData[] = ['id_menu' => $menu->id_menu, 'qty' => $qty, 'harga_satuan' => $harga, 'subtotal' => $subtotal];
-
-                $reseps = Resep::with(['bahanBaku' => fn ($q) => $q->lockForUpdate()])
-                    ->where('id_menu', $menu->id_menu)->get();
-
-                foreach ($reseps as $r) {
-                    $b = $r->bahanBaku;
-                    $kebutuhan[$b->id_bahan_baku] ??= ['bahan' => $b, 'total_butuh' => 0];
-                    $kebutuhan[$b->id_bahan_baku]['total_butuh'] += $r->jumlah_pakai * $qty;
-                }
-            }
-
-            foreach ($kebutuhan as $kb) {
-                $b = $kb['bahan'];
-                if ($b->stok < $kb['total_butuh']) {
-                    $kurang = round($kb['total_butuh'] - $b->stok, 3);
-                    throw new TransaksiGagal("Stok {$b->nama_bahan_baku} kurang {$kurang} {$b->satuan} (tersedia {$b->stok} {$b->satuan}). Penjualan dibatalkan.");
-                }
+                $detailData[] = [
+                    'id_menu' => $menu->id_menu,
+                    'qty' => $qty,
+                    'harga_satuan' => $harga,
+                    'subtotal' => $subtotal,
+                ];
             }
 
             $komisi = 0;
@@ -155,62 +142,89 @@ class Penjualan extends Model
             // Tidak ada diskon: total nota = jumlah seluruh baris pesanan.
             $totalNet = $totalBruto;
 
-            $atribut = [
+            $penjualan = self::create([
+                'no_nota' => self::nomorNotaBaru(),
+                'id_user' => $user->id_user,
                 'id_pelanggan' => $data['id_pelanggan'] ?? null,
                 'id_channel' => $data['id_channel'],
+                'tanggal_penjualan' => now(),
                 'metode_pembayaran' => $data['metode_pembayaran'],
                 'komisi' => $komisi,
                 'total_penjualan' => $totalNet,
                 'no_pesanan_channel' => $noPesanan,
                 'ocr_teks' => $data['ocr_teks'] ?? null,
-            ];
-
-            $penjualan = self::create($atribut + [
-                'no_nota' => self::nomorNotaBaru(),
-                'id_user' => $user->id_user,
-                'tanggal_penjualan' => now(),
+                'status' => 'menunggu',
             ]);
 
             $penjualan->detail()->createMany($detailData);
-
-            // Potong stok & catat pemakaian bahan (HPP)
-            $totalHpp = 0;
-            foreach ($kebutuhan as $idBahan => $kb) {
-                $b = $kb['bahan'];
-                $subHpp = round($kb['total_butuh'] * $b->harga_rata_rata, 2);
-                $totalHpp += $subHpp;
-
-                $b->decrement('stok', $kb['total_butuh']);
-
-                PemakaianBahan::create([
-                    'id_penjualan' => $penjualan->id_penjualan,
-                    'id_bahan_baku' => $idBahan,
-                    'jumlah_pakai' => $kb['total_butuh'],
-                    'harga_pokok' => $b->harga_rata_rata,
-                    'subtotal' => $subHpp,
-                ]);
-            }
-
-            // Jurnal penjualan seimbang (debit = kredit)
-            $jurnal = fn (string $akun, float $d, float $k) => JurnalPenjualan::create([
-                'id_penjualan' => $penjualan->id_penjualan, 'kode_akun' => $akun, 'debit' => $d, 'kredit' => $k,
-            ]);
-
-            $jurnal(self::AKUN_PENERIMAAN[$data['metode_pembayaran']], round($totalNet - $komisi, 2), 0);
-            if ($komisi > 0) {
-                $jurnal(Coa::KOMISI_PLATFORM, $komisi, 0);
-            }
-            $jurnal(Coa::PENDAPATAN, 0, $totalBruto);
-            if ($totalHpp > 0) {
-                $jurnal(Coa::HPP, $totalHpp, 0);
-                $jurnal(Coa::PERSEDIAAN, 0, $totalHpp);
-            }
 
             return $penjualan;
         });
     }
 
-    /** Batalkan efek nota: kembalikan stok bahan, hapus detail, pemakaian bahan, dan jurnalnya. */
+    /** Validasi stok resep, potong stok, catat HPP, dan buat jurnal penjualan saat disetujui Owner. */
+    public function posting(): void
+    {
+        $this->load('detail.menu.resep');
+
+        $kebutuhan = [];
+        foreach ($this->detail as $detail) {
+            foreach ($detail->menu?->resep ?? [] as $r) {
+                $idBahan = $r->id_bahan_baku;
+                $kebutuhan[$idBahan] = ($kebutuhan[$idBahan] ?? 0) + ($r->jumlah_pakai * $detail->qty);
+            }
+        }
+
+        $bahanTerkunci = [];
+        foreach ($kebutuhan as $idBahan => $totalButuh) {
+            $b = BahanBaku::lockForUpdate()->findOrFail($idBahan);
+            if ($b->stok < $totalButuh) {
+                $kurang = round($totalButuh - $b->stok, 3);
+                throw new TransaksiGagal("Stok {$b->nama_bahan_baku} kurang {$kurang} {$b->satuan} (tersedia {$b->stok} {$b->satuan}). Penjualan dibatalkan.");
+            }
+            $bahanTerkunci[$idBahan] = ['bahan' => $b, 'total_butuh' => $totalButuh];
+        }
+
+        $totalHpp = 0;
+        foreach ($bahanTerkunci as $idBahan => $kb) {
+            $b = $kb['bahan'];
+            $subHpp = round($kb['total_butuh'] * $b->harga_rata_rata, 2);
+            $totalHpp += $subHpp;
+
+            $b->decrement('stok', $kb['total_butuh']);
+
+            PemakaianBahan::create([
+                'id_penjualan' => $this->id_penjualan,
+                'id_bahan_baku' => $idBahan,
+                'jumlah_pakai' => $kb['total_butuh'],
+                'harga_pokok' => $b->harga_rata_rata,
+                'subtotal' => $subHpp,
+            ]);
+        }
+
+        $totalBruto = (float) $this->total_penjualan;
+        $komisi = (float) $this->komisi;
+        $totalNet = $totalBruto;
+
+        $jurnal = fn (string $akun, float $d, float $k) => JurnalPenjualan::create([
+            'id_penjualan' => $this->id_penjualan,
+            'kode_akun' => $akun,
+            'debit' => $d,
+            'kredit' => $k,
+        ]);
+
+        $jurnal(self::AKUN_PENERIMAAN[$this->metode_pembayaran], round($totalNet - $komisi, 2), 0);
+        if ($komisi > 0) {
+            $jurnal(Coa::KOMISI_PLATFORM, $komisi, 0);
+        }
+        $jurnal(Coa::PENDAPATAN, 0, $totalBruto);
+        if ($totalHpp > 0) {
+            $jurnal(Coa::HPP, $totalHpp, 0);
+            $jurnal(Coa::PERSEDIAAN, 0, $totalHpp);
+        }
+    }
+
+    /** Batalkan efek nota: kembalikan stok bahan, hapus pemakaian bahan, dan jurnalnya (detail tetap utuh). */
     public static function batalkanEfek(self $nota): void
     {
         foreach (PemakaianBahan::where('id_penjualan', $nota->id_penjualan)->get() as $pakai) {
@@ -219,7 +233,6 @@ class Penjualan extends Model
 
         PemakaianBahan::where('id_penjualan', $nota->id_penjualan)->delete();
         JurnalPenjualan::where('id_penjualan', $nota->id_penjualan)->delete();
-        $nota->detail()->delete();
     }
 
     /** Format PJ-YYMM-NNN, berurutan per bulan. */
