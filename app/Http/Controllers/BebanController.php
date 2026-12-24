@@ -9,10 +9,18 @@ use Illuminate\Validation\Rule;
 
 class BebanController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $status = $request->query('status');
+        if (! in_array($status, ['menunggu', 'terverifikasi', 'ditolak'], true)) {
+            $status = null;
+        }
+
         return view('beban.index', [
-            'daftarBeban' => Beban::with(['jurnalDebit.akun', 'user'])->latest('tanggal_beban')->latest('id_beban')->get(),
+            'daftarBeban' => Beban::with(['jurnalDebit.akun', 'user'])
+                ->when($status, fn ($q) => $q->where('status', $status))
+                ->latest('tanggal_beban')->latest('id_beban')->get(),
+            'status' => $status,
         ]);
     }
 
@@ -25,32 +33,14 @@ class BebanController extends Controller
 
     public function show(Beban $beban)
     {
-        $beban->load(['user', 'jurnal.akun']);
+        $beban->load(['user', 'verifikator', 'jurnalDebit.akun', 'jurnal.akun']);
 
         return view('beban.show', compact('beban'));
     }
 
-    public function edit(Beban $beban)
+    private function validasi(Request $request): array
     {
-        return view('beban.create', [
-            'beban' => $beban->load('jurnalDebit'),
-            // Akun lama tetap tersedia walau kini bukan akun beban operasional aktif.
-            'daftarAkunBeban' => Coa::akunBebanOperasional()->orWhere('kode_akun', $beban->jurnalDebit?->kode_akun)->orderBy('kode_akun')->get(),
-        ]);
-    }
-
-    public function update(Request $request, Beban $beban)
-    {
-        $data = $this->validasi($request, $beban);
-        Beban::catat($data, $request->user(), $beban);
-
-        return redirect()->route('beban.show', $beban)
-            ->with('pesan_sukses', "Beban '{$data['nama_beban']}' berhasil diperbarui dan jurnalnya dihitung ulang.");
-    }
-
-    private function validasi(Request $request, ?Beban $beban = null): array
-    {
-        $akunBoleh = Coa::akunBebanOperasional()->pluck('kode_akun')->push($beban?->jurnalDebit?->kode_akun)->filter()->all();
+        $akunBoleh = Coa::akunBebanOperasional()->pluck('kode_akun')->all();
 
         return $request->validate([
             'tanggal_beban' => ['required', 'date', 'before_or_equal:today'],
@@ -64,9 +54,9 @@ class BebanController extends Controller
     {
         $data = $this->validasi($request);
 
-        Beban::catat($data, $request->user());
+        $beban = Beban::catat($data, $request->user());
 
         return redirect()->route('beban.index')
-            ->with('pesan_sukses', "Beban operasional '{$data['nama_beban']}' berhasil dicatat dan dijurnal otomatis.");
+            ->with('pesan_sukses', "Beban '{$beban->nama_beban}' tersimpan. Menunggu verifikasi Owner.");
     }
 }
