@@ -135,7 +135,7 @@
         @elseif ($jenis === 'beban')
             <div class="bg-surface border border-line rounded-card p-6 grid grid-cols-5 gap-x-8 gap-y-4 text-[14px]">
                 <div><p class="text-[12px] font-bold text-muted uppercase">Tanggal</p><p class="mt-1 text-ink">{{ $transaksi->tanggal_beban?->translatedFormat('d F Y') ?? '-' }}</p></div>
-                <div><p class="text-[12px] font-bold text-muted uppercase">Akun</p><p class="mt-1 text-ink">{{ $transaksi->jurnalDebit?->akun?->nama_akun ?? '-' }}</p></div>
+                <div><p class="text-[12px] font-bold text-muted uppercase">Akun</p><p class="mt-1 text-ink">{{ $transaksi->akun?->nama_akun ?? $transaksi->jurnalDebit?->akun?->nama_akun ?? '-' }}</p></div>
                 <div><p class="text-[12px] font-bold text-muted uppercase">Pencatat</p><p class="mt-1 text-ink">{{ $transaksi->user->name ?? '-' }}</p></div>
                 <div><p class="text-[12px] font-bold text-muted uppercase">Total</p><p class="mt-1 font-bold text-ink">{{ rupiah($transaksi->total) }}</p></div>
                 <div><p class="text-[12px] font-bold text-muted uppercase">Status</p><p class="mt-1"><x-label-status :status="$status" /></p></div>
