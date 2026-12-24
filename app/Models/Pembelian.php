@@ -47,8 +47,8 @@ class Pembelian extends Model
     }
 
     /**
-     * Catat pembelian bahan baku: simpan nota & detail, tambah stok (harga rata-rata
-     * bergerak), lalu buat jurnal Persediaan (D) / Kas (K).
+     * Catat pembelian bahan baku dengan status menunggu verifikasi Owner.
+     * Penambahan stok dan pembuatan jurnal dilakukan saat disetujui melalui posting().
      *
      * @param array{id_supplier:int,no_nota:string,tanggal_pembelian:string,items:array} $data
      */
@@ -70,6 +70,7 @@ class Pembelian extends Model
                 'total_pembelian' => $total,
                 'id_supplier' => $data['id_supplier'],
                 'id_user' => $user->id_user,
+                'status' => 'menunggu',
             ]);
 
             foreach ($data['items'] as $it) {
@@ -82,14 +83,46 @@ class Pembelian extends Model
                     'harga_beli' => $harga,
                     'subtotal' => $qty * $harga,
                 ]);
-
-                BahanBaku::lockForUpdate()->findOrFail($it['id_bahan_baku'])->tambahStok($qty, $harga);
             }
-
-            JurnalPembelian::create(['id_pembelian' => $pembelian->id_pembelian, 'kode_akun' => Coa::PERSEDIAAN, 'debit' => $total, 'kredit' => 0]);
-            JurnalPembelian::create(['id_pembelian' => $pembelian->id_pembelian, 'kode_akun' => Coa::KAS, 'debit' => 0, 'kredit' => $total]);
 
             return $pembelian;
         });
+    }
+
+    /** Tambah stok (moving average) dan buat jurnal Persediaan (D) / Kas (K) saat disetujui Owner. */
+    public function posting(): void
+    {
+        $this->load('detail');
+
+        foreach ($this->detail as $d) {
+            BahanBaku::lockForUpdate()->findOrFail($d->id_bahan_baku)
+                ->tambahStok((float) $d->qty, (float) $d->harga_beli);
+        }
+
+        JurnalPembelian::create([
+            'id_pembelian' => $this->id_pembelian,
+            'kode_akun' => Coa::PERSEDIAAN,
+            'debit' => $this->total_pembelian,
+            'kredit' => 0,
+        ]);
+        JurnalPembelian::create([
+            'id_pembelian' => $this->id_pembelian,
+            'kode_akun' => Coa::KAS,
+            'debit' => 0,
+            'kredit' => $this->total_pembelian,
+        ]);
+    }
+
+    /** Batalkan efek pembelian lama yang sudah terlanjur ter-posting: kurangi stok dan hapus jurnalnya. */
+    public static function batalkanEfek(self $nota): void
+    {
+        $nota->loadMissing('detail');
+
+        foreach ($nota->detail as $d) {
+            BahanBaku::lockForUpdate()->findOrFail($d->id_bahan_baku)
+                ->kurangiStok((float) $d->qty, (float) $d->harga_beli);
+        }
+
+        JurnalPembelian::where('id_pembelian', $nota->id_pembelian)->delete();
     }
 }
