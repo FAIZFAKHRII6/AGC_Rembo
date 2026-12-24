@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BahanBaku;
+use App\Models\Beban;
 use App\Models\Laporan;
 use App\Models\Pembelian;
 use App\Models\Penjualan;
@@ -12,12 +13,12 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    /** Dashboard kasir: ringkasan dari transaksi tersimpan pada periode terpilih (default bulan ini). */
+    /** Dashboard kasir: ringkasan dari transaksi terverifikasi pada periode terpilih (default bulan ini). */
     public function kasir(Request $request)
     {
         $periode = Periode::dari($request);
         $rentang = fn (Carbon $dari, Carbon $sampai) => [$dari->copy()->startOfDay(), $sampai->copy()->endOfDay()];
-        $dalam = fn (Carbon $dari, Carbon $sampai) => Penjualan::whereBetween('tanggal_penjualan', $rentang($dari, $sampai));
+        $dalam = fn (Carbon $dari, Carbon $sampai) => Penjualan::where('status', 'terverifikasi')->whereBetween('tanggal_penjualan', $rentang($dari, $sampai));
 
         // Pembanding: periode sebelumnya dengan jumlah hari yang sama persis
         $hari = $periode->dari->diffInDays($periode->sampai) + 1;
@@ -27,8 +28,8 @@ class DashboardController extends Controller
         $total = (float) $dalam($periode->dari, $periode->sampai)->sum('total_penjualan');
         $totalLalu = (float) $dalam($dariLalu, $sampaiLalu)->sum('total_penjualan');
 
-        $beban = \App\Models\Beban::whereBetween('tanggal_beban', [$periode->dari->toDateString(), $periode->sampai->toDateString()]);
-        $beli = Pembelian::whereBetween('tanggal_pembelian', [$periode->dari->toDateString(), $periode->sampai->toDateString()]);
+        $beban = Beban::where('status', 'terverifikasi')->whereBetween('tanggal_beban', [$periode->dari->toDateString(), $periode->sampai->toDateString()]);
+        $beli = Pembelian::where('status', 'terverifikasi')->whereBetween('tanggal_pembelian', [$periode->dari->toDateString(), $periode->sampai->toDateString()]);
 
         return view('kasir.dashboard', [
             'periode' => $periode,
@@ -63,7 +64,7 @@ class DashboardController extends Controller
         $lr = Laporan::labaRugi($dari, $sampai);
         $lrLalu = Laporan::labaRugi($dariLalu, $sampaiLalu);
 
-        $pembelian = Pembelian::whereBetween('tanggal_pembelian', [$dari->toDateString(), $sampai->toDateString()]);
+        $pembelian = Pembelian::where('status', 'terverifikasi')->whereBetween('tanggal_pembelian', [$dari->toDateString(), $sampai->toDateString()]);
         $pendapatan = $lr['pendapatanBersih'];
 
         // Grafik berhenti di hari ini bila periodenya bulan berjalan.
@@ -72,6 +73,35 @@ class DashboardController extends Controller
 
         $channel = Laporan::penjualanPerChannel($dari, $sampai);
         $totalChannel = (float) $channel->sum('total');
+
+        $ditolak = collect();
+        Penjualan::where('status', 'ditolak')->latest('diverifikasi_pada')->latest('id_penjualan')->limit(5)->get()
+            ->each(fn ($p) => $ditolak->push((object) [
+                'jenis' => 'penjualan',
+                'id' => $p->id_penjualan,
+                'kode' => $p->no_nota ?? ('PJ-' . $p->id_penjualan),
+                'waktu' => $p->diverifikasi_pada ?? $p->tanggal_penjualan,
+                'total' => (float) $p->total_penjualan,
+                'alasan' => $p->alasan_ditolak,
+            ]));
+        Pembelian::where('status', 'ditolak')->latest('diverifikasi_pada')->latest('id_pembelian')->limit(5)->get()
+            ->each(fn ($p) => $ditolak->push((object) [
+                'jenis' => 'pembelian',
+                'id' => $p->id_pembelian,
+                'kode' => $p->no_nota ?? ('PB-' . $p->id_pembelian),
+                'waktu' => $p->diverifikasi_pada ?? $p->tanggal_pembelian,
+                'total' => (float) $p->total_pembelian,
+                'alasan' => $p->alasan_ditolak,
+            ]));
+        Beban::where('status', 'ditolak')->latest('diverifikasi_pada')->latest('id_beban')->limit(5)->get()
+            ->each(fn ($b) => $ditolak->push((object) [
+                'jenis' => 'beban',
+                'id' => $b->id_beban,
+                'kode' => 'BBN-' . $b->id_beban,
+                'waktu' => $b->diverifikasi_pada ?? $b->tanggal_beban,
+                'total' => (float) $b->total,
+                'alasan' => $b->alasan_ditolak,
+            ]));
 
         return view('owner.dashboard', [
             'bulan' => $dari,
@@ -91,6 +121,7 @@ class DashboardController extends Controller
             ]),
             'menuTerlaris' => Laporan::menuTerlaris($dari, $sampai),
             'stokKritis' => BahanBaku::menipis()->orderByRaw('stok / stok_minimum')->limit(3)->get(),
+            'transaksiDibatalkan' => $ditolak->sortByDesc(fn ($d) => $d->waktu?->timestamp ?? 0)->take(5)->values(),
         ]);
     }
 
