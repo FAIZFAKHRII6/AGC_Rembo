@@ -7,12 +7,21 @@
     <div class="flex justify-between items-center mb-6">
         <div>
             <a href="{{ $kembali }}" class="text-[13px] text-muted hover:text-ink">&larr; Kembali ke riwayat</a>
-            <h2 class="text-[22px] font-bold text-ink mt-1">Nota {{ $penjualan->no_nota }}</h2>
+            <div class="flex items-center gap-3 mt-1">
+                <h2 class="text-[22px] font-bold text-ink">Nota {{ $penjualan->no_nota }}</h2>
+                <x-label-status :status="$penjualan->status" />
+            </div>
         </div>
-        <a href="{{ route('penjualan.edit', $penjualan) }}" class="px-4 py-2 bg-primary-600 text-white rounded-btn text-[14px] font-bold hover:bg-primary-500">Edit</a>
     </div>
 
     <div class="space-y-6">
+        @if (($penjualan->status ?? 'menunggu') === 'ditolak')
+            <div class="bg-danger-50 border border-danger-200 rounded-card p-4 text-[14px] text-danger-700">
+                <p class="font-bold">Transaksi Ditolak</p>
+                <p class="mt-1">Alasan: {{ $penjualan->alasan_ditolak ?: '-' }}</p>
+            </div>
+        @endif
+
         <div class="bg-surface border border-line rounded-card p-6 grid grid-cols-3 gap-x-8 gap-y-4 text-[14px]">
             <div><p class="text-[12px] font-bold text-muted uppercase">Waktu</p><p class="mt-1 text-ink">{{ $penjualan->tanggal_penjualan->translatedFormat('d F Y, H:i') }}</p></div>
             <div><p class="text-[12px] font-bold text-muted uppercase">Channel</p><p class="mt-1 text-ink">{{ $penjualan->channel->nama_channel ?? '-' }}</p></div>
@@ -22,6 +31,7 @@
             @if ($online)
                 <div><p class="text-[12px] font-bold text-muted uppercase">No Pesanan Platform</p><p class="mt-1 text-ink">{{ $penjualan->no_pesanan_channel ?: '-' }}</p></div>
             @endif
+            <div><p class="text-[12px] font-bold text-muted uppercase">Status</p><p class="mt-1"><x-label-status :status="$penjualan->status" /></p></div>
         </div>
 
         <div class="bg-surface border border-line rounded-card overflow-hidden">
