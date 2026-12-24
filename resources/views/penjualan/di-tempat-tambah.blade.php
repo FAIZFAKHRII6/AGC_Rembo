@@ -1,16 +1,15 @@
 @extends('layouts.app')
 
-@section('title', isset($penjualan) ? 'Edit Penjualan Di Tempat' : 'Catat Penjualan Di Tempat')
+@section('title', 'Catat Penjualan Di Tempat')
 
 @section('content')
-    @php $edit = isset($penjualan); @endphp
+    @php
+        $adaOld = session()->hasOldInput();
+        $metodeLama = $adaOld ? (string) old('metode_pembayaran', '') : 'Tunai';
+    @endphp
     <div x-data="penjualanDiTempat()">
-        <form action="{{ $edit ? route('penjualan.update', $penjualan) : route('penjualan.store') }}" method="POST" class="bg-surface border border-line rounded-card p-6 space-y-6" @submit="sebelumKirim($event)">
+        <form action="{{ route('penjualan.store') }}" method="POST" class="bg-surface border border-line rounded-card p-6 space-y-6" @submit="sebelumKirim($event)">
             @csrf
-            @if ($edit)
-                @method('PUT')
-                <p class="text-[13px] text-muted">Mengubah nota {{ $penjualan->no_nota }}: stok dikembalikan lalu dipotong ulang dan jurnal dihitung ulang otomatis.</p>
-            @endif
             <input type="hidden" name="tipe_channel" value="di_tempat">
             <input type="hidden" name="id_channel" value="{{ $channel->id_channel }}">
 
@@ -20,7 +19,7 @@
                     <select id="id_pelanggan" name="id_pelanggan" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
                         <option value="">-- Pelanggan Umum --</option>
                         @foreach ($daftarPelanggan as $pl)
-                            <option value="{{ $pl->id_pelanggan }}" @selected(old('id_pelanggan', $penjualan->id_pelanggan ?? null) == $pl->id_pelanggan)>{{ $pl->nama_pelanggan }}</option>
+                            <option value="{{ $pl->id_pelanggan }}" @selected((string) old('id_pelanggan') === (string) $pl->id_pelanggan)>{{ $pl->nama_pelanggan }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -28,8 +27,8 @@
                     <label for="metode_pembayaran" class="text-[13px] font-bold text-ink">Metode Pembayaran</label>
                     <select id="metode_pembayaran" name="metode_pembayaran" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" required>
                         <option value=""></option>
-                        <option value="Tunai" @selected(old('metode_pembayaran', $penjualan->metode_pembayaran ?? 'Tunai') === 'Tunai')>Tunai (Kas)</option>
-                        <option value="QRIS" @selected(old('metode_pembayaran', $penjualan->metode_pembayaran ?? '') === 'QRIS')>QRIS (Bank &amp; QRIS)</option>
+                        <option value="Tunai" @selected($metodeLama === 'Tunai')>Tunai (Kas)</option>
+                        <option value="QRIS" @selected($metodeLama === 'QRIS')>QRIS (Bank &amp; QRIS)</option>
                     </select>
                 </div>
             </div>
@@ -51,7 +50,7 @@
                                         <select :name="'items[' + idx + '][id_menu]'" x-model.number="b.id_menu" @change="updateHarga(idx)" class="w-full h-9 px-2 rounded-btn border border-line text-[14px]">
                                             <option value="">-- Pilih Menu --</option>
                                             @foreach ($daftarMenu as $dm)
-                                                <option value="{{ $dm->id_menu }}">{{ $dm->nama_menu }}</option>
+                                                <option value="{{ $dm->id_menu }}" :selected="b.id_menu == {{ $dm->id_menu }}">{{ $dm->nama_menu }}</option>
                                             @endforeach
                                         </select>
                                     </td>
@@ -80,9 +79,9 @@
             </div>
 
             <div class="flex justify-end gap-3 pt-4 border-t border-line">
-                <a href="{{ $edit ? route('penjualan.show', $penjualan) : route('penjualan.di-tempat') }}" class="px-5 py-2.5 bg-subtle border border-line rounded-btn text-[14px] font-bold">Batal</a>
+                <a href="{{ route('penjualan.di-tempat') }}" class="px-5 py-2.5 bg-subtle border border-line rounded-btn text-[14px] font-bold">Batal</a>
                 <button type="submit" class="px-6 py-2.5 bg-primary-600 text-white rounded-btn text-[14px] font-bold hover:bg-primary-500">
-                    {{ $edit ? 'Simpan Perubahan' : 'Simpan Transaksi & Jurnal Otomatis' }}
+                    Simpan Transaksi &amp; Jurnal Otomatis
                 </button>
             </div>
         </form>
@@ -91,9 +90,16 @@
 
 @push('scripts')
     @php
-        $itemAwal = isset($penjualan)
-            ? $penjualan->detail->map(fn ($d) => ['id_menu' => $d->id_menu, 'qty' => (int) $d->qty, 'harga_satuan' => (float) $d->harga_satuan])->values()
-            : [];
+        $hargaMenuMap = $daftarMenu->pluck('harga_jual', 'id_menu');
+        $itemAwal = collect(old('items', []))->map(function ($it) use ($hargaMenuMap) {
+            $idMenu = $it['id_menu'] ?? '';
+            $harga = $it['harga_satuan'] ?? ($idMenu !== '' ? ($hargaMenuMap[$idMenu] ?? 0) : 0);
+            return [
+                'id_menu' => $idMenu,
+                'qty' => (int) ($it['qty'] ?? 1),
+                'harga_satuan' => (float) $harga,
+            ];
+        })->values();
     @endphp
     <script>
         function penjualanDiTempat() {
