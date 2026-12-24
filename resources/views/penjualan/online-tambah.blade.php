@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', isset($penjualan) ? 'Edit Penjualan Online' : 'Catat Penjualan Online')
+@section('title', 'Catat Penjualan Online')
 
 @push('head')
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
@@ -23,9 +23,7 @@
 @endpush
 
 @section('content')
-    @php $edit = isset($penjualan); @endphp
     <div x-data="penjualanOnline()" class="space-y-6">
-        @unless ($edit)
         {{-- Pemindai struk pesanan online (OCR) --}}
         <div class="bg-surface border border-line rounded-card p-6 shadow-sm">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
@@ -124,7 +122,7 @@
                         </div>
                     </div>
 
-                    <div x-show="pesanOcr" x-cloak class="p-3 rounded-lg border text-[12px]"
+                    <div x-show="pesanOcr || ocrRaw" x-cloak class="p-3 rounded-lg border text-[12px]"
                          :class="hasilOcrOk ? 'bg-success-50 border-success-700/20 text-success-700' : 'bg-secondary-50 border-secondary-700/20 text-secondary-700'">
                         <div class="flex items-start justify-between gap-3">
                             <span class="font-semibold" x-text="pesanOcr"></span>
@@ -144,17 +142,11 @@
             </div>
         </div>
 
-        @endunless
-
-        <form action="{{ $edit ? route('penjualan.update', $penjualan) : route('penjualan.store') }}" method="POST" class="bg-surface border border-line rounded-card p-6 space-y-6">
+        <form action="{{ route('penjualan.store') }}" method="POST" class="bg-surface border border-line rounded-card p-6 space-y-6">
             @csrf
-            @if ($edit)
-                @method('PUT')
-                <p class="text-[13px] text-muted">Mengubah nota {{ $penjualan->no_nota }}: stok dikembalikan lalu dipotong ulang, komisi dan jurnal dihitung ulang otomatis.</p>
-            @endif
             <input type="hidden" name="tipe_channel" value="online">
             <input type="hidden" name="metode_pembayaran" value="Saldo Platform">
-            <input type="hidden" name="ocr_teks" :value="ocrRaw">
+            <input type="hidden" name="ocr_teks" value="{{ old('ocr_teks', '') }}" :value="ocrRaw">
 
             <div class="grid grid-cols-3 gap-5">
                 <div>
@@ -162,17 +154,18 @@
                     <select id="id_channel" name="id_channel" x-model.number="idChannel" @change="revisiKomisi()" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" required>
                         <option value=""></option>
                         @foreach ($daftarChannel as $dc)
-                            <option value="{{ $dc->id_channel }}">{{ $dc->nama_channel }} ({{ $dc->persen_komisi }}%)</option>
+                            <option value="{{ $dc->id_channel }}" @selected((string) old('id_channel') === (string) $dc->id_channel)>{{ $dc->nama_channel }} ({{ $dc->persen_komisi }}%)</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
                     <label for="no_pesanan_channel" class="text-[13px] font-bold text-ink">Nomor Pesanan Platform</label>
-                    <input id="no_pesanan_channel" type="text" name="no_pesanan_channel" x-model="noPesanan" placeholder="Contoh: GF-9821092" maxlength="50" required class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                    <input id="no_pesanan_channel" type="text" name="no_pesanan_channel" value="{{ old('no_pesanan_channel', '') }}" x-model="noPesanan" placeholder="Contoh: GF-9821092" maxlength="50" required class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                    @error('no_pesanan_channel')<p class="mt-1 text-[12px] font-semibold text-danger-700">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="nilai_bersih" class="text-[13px] font-bold text-ink">Nilai Bersih Diterima (Rp)</label>
-                    <input id="nilai_bersih" type="text" inputmode="decimal" data-uang autocomplete="off" name="nilai_bersih" x-model="nilaiBersih" @input="revisiKomisi()" placeholder="Opsional" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                    <input id="nilai_bersih" type="text" inputmode="decimal" data-uang autocomplete="off" name="nilai_bersih" value="{{ old('nilai_bersih', '') }}" x-model="nilaiBersih" @input="revisiKomisi()" placeholder="Opsional" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
                 </div>
             </div>
 
@@ -213,7 +206,7 @@
                                         <select :name="'items[' + idx + '][id_menu]'" x-model.number="b.id_menu" @change="updateHarga(idx)" required class="w-full h-9 px-2 rounded-btn border border-line text-[14px]">
                                             <option value=""></option>
                                             @foreach ($daftarMenu as $dm)
-                                                <option value="{{ $dm->id_menu }}">{{ $dm->nama_menu }}</option>
+                                                <option value="{{ $dm->id_menu }}" :selected="b.id_menu == {{ $dm->id_menu }}">{{ $dm->nama_menu }}</option>
                                             @endforeach
                                         </select>
                                         <p x-show="b.dariOcr" class="text-[11px] text-primary-600 mt-1" x-text="'Dari struk: ' + b.dariOcr"></p>
@@ -236,8 +229,8 @@
             </div>
 
             <div class="flex justify-end gap-3 pt-4 border-t border-line">
-                <a href="{{ $edit ? route('penjualan.show', $penjualan) : route('penjualan.online') }}" class="px-5 py-2.5 bg-subtle border border-line rounded-btn text-[14px] font-bold">Batal</a>
-                <button type="submit" class="px-6 py-2.5 bg-primary-600 text-white rounded-btn text-[14px] font-bold hover:bg-primary-500">{{ $edit ? 'Simpan Perubahan' : 'Simpan Pesanan Online' }}</button>
+                <a href="{{ route('penjualan.online') }}" class="px-5 py-2.5 bg-subtle border border-line rounded-btn text-[14px] font-bold">Batal</a>
+                <button type="submit" class="px-6 py-2.5 bg-primary-600 text-white rounded-btn text-[14px] font-bold hover:bg-primary-500">Simpan Pesanan Online</button>
             </div>
         </form>
     </div>
@@ -245,11 +238,21 @@
 
 @push('scripts')
     @php
-        $awalEdit = isset($penjualan) ? [
-            'id_channel' => $penjualan->id_channel,
-            'no_pesanan' => $penjualan->no_pesanan_channel,
-            'nilai_bersih' => $penjualan->komisi > 0 ? round($penjualan->total_penjualan - $penjualan->komisi, 2) : '',
-            'items' => $penjualan->detail->map(fn ($d) => ['id_menu' => $d->id_menu, 'qty' => (int) $d->qty, 'harga_satuan' => (float) $d->harga_satuan])->values(),
+        $hargaMenuMap = $daftarMenu->pluck('harga_jual', 'id_menu');
+        $awalOld = session()->hasOldInput() ? [
+            'id_channel' => old('id_channel', ''),
+            'no_pesanan' => old('no_pesanan_channel', ''),
+            'nilai_bersih' => old('nilai_bersih', ''),
+            'ocr_teks' => old('ocr_teks', ''),
+            'items' => collect(old('items', []))->map(function ($it) use ($hargaMenuMap) {
+                $idMenu = $it['id_menu'] ?? '';
+                $harga = $it['harga_satuan'] ?? ($idMenu !== '' ? ($hargaMenuMap[$idMenu] ?? 0) : 0);
+                return [
+                    'id_menu' => $idMenu,
+                    'qty' => (int) ($it['qty'] ?? 1),
+                    'harga_satuan' => (float) $harga,
+                ];
+            })->values(),
         ] : null;
     @endphp
     <script src="{{ asset('js/ocr-struk-online.js') }}"></script>
@@ -259,20 +262,20 @@
             const channels = @json($daftarChannel);
             const menuAwal = menus[0] || { id_menu: '', harga_jual: 0 };
             const segarkanIkon = () => { if (window.lucide) setTimeout(() => window.lucide.createIcons(), 50); };
-            const awalEdit = @json($awalEdit);
+            const awalOld = @json($awalOld);
             let kunci = 0;
             const barisBaru = (id_menu, qty, harga, dariOcr = '') => ({ key: ++kunci, id_menu, qty, harga_satuan: harga, dariOcr });
 
             return {
                 // --- form ---
-                idChannel: awalEdit ? awalEdit.id_channel : (channels[0] ? channels[0].id_channel : ''),
-                noPesanan: awalEdit ? awalEdit.no_pesanan : @json(old('no_pesanan_channel', '')),
-                nilaiBersih: awalEdit ? awalEdit.nilai_bersih : '',
+                idChannel: awalOld ? awalOld.id_channel : (channels[0] ? channels[0].id_channel : ''),
+                noPesanan: awalOld ? awalOld.no_pesanan : '',
+                nilaiBersih: awalOld ? awalOld.nilai_bersih : '',
                 komisiStandar: 0,
                 komisiAktual: 0,
                 selisih: 0,
-                items: awalEdit && awalEdit.items.length
-                    ? awalEdit.items.map(i => barisBaru(i.id_menu, i.qty, i.harga_satuan))
+                items: awalOld && awalOld.items.length
+                    ? awalOld.items.map(i => barisBaru(i.id_menu, i.qty, i.harga_satuan))
                     : [barisBaru(menuAwal.id_menu, 1, Number(menuAwal.harga_jual))],
                 menus,
 
@@ -283,9 +286,9 @@
                 mediaStream: null,
                 isScanning: false,
                 progress: 0,
-                ocrRaw: '',
-                pesanOcr: '',
-                hasilOcrOk: false,
+                ocrRaw: awalOld ? (awalOld.ocr_teks || '') : '',
+                pesanOcr: awalOld && awalOld.ocr_teks ? 'Teks struk dari pengisian sebelumnya tersedia.' : '',
+                hasilOcrOk: Boolean(awalOld && awalOld.ocr_teks),
                 barisTakDikenal: [],
                 tampilkanTeks: false,
 
