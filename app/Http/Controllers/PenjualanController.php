@@ -13,11 +13,19 @@ use Illuminate\Validation\Rule;
 class PenjualanController extends Controller
 {
     /** Riwayat penjualan di tempat. */
-    public function diTempat()
+    public function diTempat(Request $request)
     {
+        $status = $request->query('status');
+        if (! in_array($status, ['menunggu', 'terverifikasi', 'ditolak'], true)) {
+            $status = null;
+        }
+
         return view('penjualan.di-tempat', [
             'penjualan' => Penjualan::channelOnline(false)->with(['pelanggan', 'user'])
-                ->latest('tanggal_penjualan')->latest('id_penjualan')->paginate(15),
+                ->when($status, fn ($q) => $q->where('status', $status))
+                ->latest('tanggal_penjualan')->latest('id_penjualan')
+                ->paginate(15)->withQueryString(),
+            'status' => $status,
         ]);
     }
 
@@ -31,11 +39,19 @@ class PenjualanController extends Controller
     }
 
     /** Riwayat penjualan online (GoFood/GrabFood/ShopeeFood); form OCR ada di halaman tambah. */
-    public function online()
+    public function online(Request $request)
     {
+        $status = $request->query('status');
+        if (! in_array($status, ['menunggu', 'terverifikasi', 'ditolak'], true)) {
+            $status = null;
+        }
+
         return view('penjualan.online', [
             'penjualan' => Penjualan::channelOnline()->with(['user', 'channel'])
-                ->latest('tanggal_penjualan')->latest('id_penjualan')->paginate(15),
+                ->when($status, fn ($q) => $q->where('status', $status))
+                ->latest('tanggal_penjualan')->latest('id_penjualan')
+                ->paginate(15)->withQueryString(),
+            'status' => $status,
         ]);
     }
 
@@ -49,49 +65,9 @@ class PenjualanController extends Controller
 
     public function show(Penjualan $penjualan)
     {
-        $penjualan->load(['channel', 'pelanggan', 'user', 'detail.menu', 'pemakaian.bahanBaku', 'jurnal']);
+        $penjualan->load(['channel', 'pelanggan', 'user', 'verifikator', 'detail.menu', 'pemakaian.bahanBaku', 'jurnal']);
 
         return view('penjualan.show', ['penjualan' => $penjualan, 'online' => $penjualan->isOnline()]);
-    }
-
-    public function edit(Penjualan $penjualan)
-    {
-        $penjualan->load(['channel', 'detail']);
-        $idMenu = $penjualan->detail->pluck('id_menu');
-        // Menu yang sudah ada di nota tetap bisa dipilih walau statusnya kini Habis.
-        $daftarMenu = Menu::where(fn ($q) => $q->where('status', 'Tersedia')->orWhereIn('id_menu', $idMenu))->orderBy('nama_menu')->get();
-
-        if ($penjualan->isOnline()) {
-            return view('penjualan.online-tambah', [
-                'penjualan' => $penjualan,
-                'daftarChannel' => ChannelPenjualan::online()->where(fn ($q) => $q->where('status', 'Aktif')->orWhere('id_channel', $penjualan->id_channel))->orderBy('id_channel')->get(),
-                'daftarMenu' => $daftarMenu,
-            ]);
-        }
-
-        return view('penjualan.di-tempat-tambah', [
-            'penjualan' => $penjualan,
-            'channel' => $penjualan->channel,
-            'daftarMenu' => $daftarMenu,
-            'daftarPelanggan' => Pelanggan::orderBy('nama_pelanggan')->get(),
-        ]);
-    }
-
-    public function update(Request $request, Penjualan $penjualan)
-    {
-        $penjualan->load('channel');
-        $online = $penjualan->isOnline();
-        $request->merge(['tipe_channel' => $online ? 'online' : 'di_tempat']);
-        $data = $this->validasi($request, $online);
-
-        try {
-            Penjualan::catat($data, $request->user(), $penjualan);
-        } catch (TransaksiGagal $e) {
-            return back()->withInput()->with('pesan_error', $e->getMessage());
-        }
-
-        return redirect()->route('penjualan.show', $penjualan)
-            ->with('pesan_sukses', "Nota {$penjualan->no_nota} berhasil diperbarui. Stok dan jurnal dihitung ulang otomatis.");
     }
 
     private function validasi(Request $request, bool $online): array
@@ -121,10 +97,14 @@ class PenjualanController extends Controller
         try {
             $penjualan = Penjualan::catat($data, $request->user());
         } catch (TransaksiGagal $e) {
-            return back()->with('pesan_error', $e->getMessage());
+            if ($e->kolom) {
+                return back()->withInput()->withErrors([$e->kolom => $e->getMessage()]);
+            }
+
+            return back()->withInput()->with('pesan_error', $e->getMessage());
         }
 
         return redirect()->route($online ? 'penjualan.online' : 'penjualan.di-tempat')
-            ->with('pesan_sukses', "Nota {$penjualan->no_nota} berhasil disimpan dan otomatis dijurnal seimbang.");
+            ->with('pesan_sukses', "Nota {$penjualan->no_nota} tersimpan. Menunggu verifikasi Owner.");
     }
 }
