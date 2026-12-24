@@ -17,7 +17,7 @@ class BebanController extends Controller
         }
 
         return view('beban.index', [
-            'daftarBeban' => Beban::with(['jurnalDebit.akun', 'user'])
+            'daftarBeban' => Beban::with(['akun', 'jurnalDebit.akun', 'user'])
                 ->when($status, fn ($q) => $q->where('status', $status))
                 ->latest('tanggal_beban')->latest('id_beban')->get(),
             'status' => $status,
@@ -33,7 +33,7 @@ class BebanController extends Controller
 
     public function show(Beban $beban)
     {
-        $beban->load(['user', 'verifikator', 'jurnalDebit.akun', 'jurnal.akun']);
+        $beban->load(['user', 'verifikator', 'akun', 'jurnalDebit.akun', 'jurnal.akun']);
 
         return view('beban.show', compact('beban'));
     }
