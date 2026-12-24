@@ -11,7 +11,7 @@
 
     @php $jumlahMenunggu = $daftar->where('status', 'menunggu')->count(); @endphp
     @if ($jumlahMenunggu > 0)
-        <div class="mb-4 p-4 rounded-card border border-amber-300 bg-amber-50 text-amber-900 text-[14px] font-medium">
+        <div class="mb-4 p-4 rounded-card border border-secondary-700/20 bg-secondary-50 text-secondary-700 text-[14px] font-medium">
             Ada <strong>{{ $jumlahMenunggu }}</strong> transaksi yang menunggu verifikasi Anda.
         </div>
     @endif
@@ -57,35 +57,22 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">{{ $row->pencatat }}</td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">Rp {{ number_format((float) $row->total, 0, ',', '.') }}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">{{ rupiah($row->total) }}</td>
                         <td class="px-4 py-3">
-                            <span @class([
-                                'px-2.5 py-0.5 rounded-full text-[12px] font-semibold',
-                                'bg-warning-50 text-warning-700' => $row->status === 'menunggu',
-                                'bg-success-50 text-success-700' => $row->status === 'terverifikasi',
-                                'bg-danger-50 text-danger-700' => $row->status === 'ditolak',
-                            ])>
-                                {{ ucfirst($row->status) }}
-                            </span>
+                            <x-label-status :status="$row->status" />
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <a href="{{ route('verifikasi.show', [$row->jenis, $row->id]) }}" class="px-2.5 py-1 rounded-btn border border-line text-[12px] font-bold text-ink hover:bg-subtle">Lihat</a>
                             @if ($row->status === 'menunggu')
-                                @if ($row->jenis === 'pembelian')
-                                    <a href="{{ route('pembelian.show', $row->id) }}" class="px-2.5 py-1 rounded-btn border border-line text-[12px] font-semibold text-ink hover:bg-subtle mr-1">Lihat</a>
-                                @elseif ($row->jenis === 'penjualan')
-                                    <a href="{{ route('penjualan.show', $row->id) }}" class="px-2.5 py-1 rounded-btn border border-line text-[12px] font-semibold text-ink hover:bg-subtle mr-1">Lihat</a>
-                                @endif
-                                <form method="POST" action="{{ route('verifikasi.setujui', [$row->jenis, $row->id]) }}" class="inline">
+                                <form method="POST" action="{{ route('verifikasi.setujui', [$row->jenis, $row->id]) }}" class="inline ml-1">
                                     @csrf
-                                    <button type="submit" class="px-3 py-1 rounded-btn bg-emerald-600 text-white text-[12px] font-semibold hover:bg-emerald-700" style="background-color:#059669;color:#fff">Setujui</button>
+                                    <button type="submit" class="px-3 py-1 rounded-btn bg-success-700 text-white text-[12px] font-semibold hover:opacity-90">Setujui</button>
                                 </form>
                                 <form method="POST" action="{{ route('verifikasi.tolak', [$row->jenis, $row->id]) }}" class="inline ml-1" onsubmit="const a = prompt('Alasan penolakan (wajib diisi):'); if (!a || !a.trim()) return false; this.querySelector('[name=alasan_ditolak]').value = a.trim(); return true;">
                                     @csrf
                                     <input type="hidden" name="alasan_ditolak" value="">
-                                    <button type="submit" class="px-3 py-1 rounded-btn bg-rose-600 text-white text-[12px] font-semibold hover:bg-rose-700" style="background-color:#e11d48;color:#fff">Tolak</button>
+                                    <button type="submit" class="px-3 py-1 rounded-btn bg-danger-700 text-white text-[12px] font-semibold hover:opacity-90">Tolak</button>
                                 </form>
-                            @else
-                                <span class="text-[12px] text-muted">Selesai</span>
                             @endif
                         </td>
                     </tr>
