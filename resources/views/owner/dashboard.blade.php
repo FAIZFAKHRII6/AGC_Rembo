@@ -135,8 +135,18 @@
                     <thead class="bg-subtle text-[12px] font-semibold text-muted uppercase">
                         <tr><th class="px-4 py-2.5">ID</th><th class="px-4 py-2.5">Waktu</th><th class="px-4 py-2.5 text-right">Total</th></tr>
                     </thead>
-                    <tbody>
-                        <tr><td colspan="3" class="px-4 py-6 text-center text-[13px] text-muted">Belum ada transaksi dibatalkan.</td></tr>
+                    <tbody class="divide-y divide-line text-[13px]">
+                        @forelse ($transaksiDibatalkan ?? [] as $d)
+                            <tr class="hover:bg-page/50">
+                                <td class="px-4 py-2.5 font-semibold text-primary-600">
+                                    <a href="{{ route('verifikasi.show', [$d->jenis, $d->id]) }}" class="hover:underline" title="{{ $d->alasan }}">{{ $d->kode }}</a>
+                                </td>
+                                <td class="px-4 py-2.5 text-muted">{{ $d->waktu?->translatedFormat('d M Y, H:i') ?? '-' }}</td>
+                                <td class="px-4 py-2.5 text-right font-bold text-ink">{{ rupiah($d->total) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="3" class="px-4 py-6 text-center text-[13px] text-muted">Belum ada transaksi ditolak.</td></tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
