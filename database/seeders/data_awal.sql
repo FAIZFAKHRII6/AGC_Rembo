@@ -83,16 +83,16 @@ INSERT INTO `resep` (`id_resep`, `id_menu`, `id_bahan_baku`, `jumlah_pakai`, `cr
 (15, 5, 9, 0.150, '2026-11-20 08:20:36', '2026-11-20 08:20:36'),
 (16, 5, 7, 0.025, '2026-11-20 08:20:36', '2026-11-20 08:20:36');
 
-INSERT INTO `pembelian` (`id_pembelian`, `no_nota`, `tanggal_pembelian`, `total_pembelian`, `id_supplier`, `id_user`, `created_at`, `updated_at`) VALUES
-(1, 'INV-BU-20261110-01', '2026-11-10', 1200000.00, 1, 2, '2026-11-20 08:20:36', '2026-11-20 08:20:36');
+INSERT INTO `pembelian` (`id_pembelian`, `no_nota`, `tanggal_pembelian`, `total_pembelian`, `id_supplier`, `id_user`, `status`, `created_at`, `updated_at`) VALUES
+(1, 'INV-BU-20261110-01', '2026-11-10', 1200000.00, 1, 2, 'terverifikasi', '2026-11-20 08:20:36', '2026-11-20 08:20:36');
 
 INSERT INTO `detail_pembelian` (`id_detail_pembelian`, `id_pembelian`, `id_bahan_baku`, `qty`, `harga_beli`, `subtotal`, `created_at`, `updated_at`) VALUES
 (1, 1, 1, 20.000, 45000.00, 900000.00, '2026-11-20 08:20:36', '2026-11-20 08:20:36'),
 (2, 1, 2, 5.000, 60000.00, 300000.00, '2026-11-20 08:20:36', '2026-11-20 08:20:36');
 
-INSERT INTO `penjualan` (`id_penjualan`, `no_nota`, `id_user`, `id_pelanggan`, `id_channel`, `tanggal_penjualan`, `metode_pembayaran`, `komisi`, `diskon`, `total_penjualan`, `no_pesanan_channel`, `bukti_path`, `ocr_teks`, `created_at`, `updated_at`) VALUES
-(1, 'PJ-2611-001', 2, 1, 1, '2026-11-15 11:30:00', 'Tunai', 0.00, 0.00, 35000.00, NULL, NULL, '1 Ayam Crispy Sambal Korek\n1 Nasi Putih Pulen\n1 Es Jeruk Peras Segar', '2026-11-20 08:20:36', '2026-11-20 08:20:36'),
-(2, 'PJ-2611-002', 2, 1, 2, '2026-11-15 12:15:00', 'Saldo Platform', 17200.00, 0.00, 86000.00, 'GF-892182901', NULL, 'GoFood Order GF-892182901\n3x Ayam Crispy Sambal Korek\n2x Es Teh Manis Rembo\nTotal: 86.000', '2026-11-20 08:20:36', '2026-11-20 08:20:36');
+INSERT INTO `penjualan` (`id_penjualan`, `no_nota`, `id_user`, `id_pelanggan`, `id_channel`, `tanggal_penjualan`, `metode_pembayaran`, `komisi`, `diskon`, `total_penjualan`, `no_pesanan_channel`, `bukti_path`, `ocr_teks`, `status`, `created_at`, `updated_at`) VALUES
+(1, 'PJ-2611-001', 2, 1, 1, '2026-11-15 11:30:00', 'Tunai', 0.00, 0.00, 35000.00, NULL, NULL, '1 Ayam Crispy Sambal Korek\n1 Nasi Putih Pulen\n1 Es Jeruk Peras Segar', 'terverifikasi', '2026-11-20 08:20:36', '2026-11-20 08:20:36'),
+(2, 'PJ-2611-002', 2, 1, 2, '2026-11-15 12:15:00', 'Saldo Platform', 17200.00, 0.00, 86000.00, 'GF-892182901', NULL, 'GoFood Order GF-892182901\n3x Ayam Crispy Sambal Korek\n2x Es Teh Manis Rembo\nTotal: 86.000', 'terverifikasi', '2026-11-20 08:20:36', '2026-11-20 08:20:36');
 
 INSERT INTO `detail_penjualan` (`id_detail_penjualan`, `id_penjualan`, `id_menu`, `qty`, `harga_satuan`, `subtotal`, `created_at`, `updated_at`) VALUES
 (1, 1, 1, 1, 22000.00, 22000.00, '2026-11-20 08:20:36', '2026-11-20 08:20:36'),
@@ -113,9 +113,9 @@ INSERT INTO `pemakaian_bahan` (`id_pemakaian`, `id_penjualan`, `id_bahan_baku`, 
 (9, 2, 1, 0.600, 45000.00, 27000.00, '2026-11-20 08:20:36', '2026-11-20 08:20:36'),
 (10, 2, 10, 2.000, 1500.00, 3000.00, '2026-11-20 08:20:36', '2026-11-20 08:20:36');
 
-INSERT INTO `beban` (`id_beban`, `id_user`, `tanggal_beban`, `nama_beban`, `total`, `created_at`, `updated_at`) VALUES
-(1, 2, '2026-11-18', 'Bayar Listrik & Air PLN/PAM November', 350000.00, '2026-11-20 08:20:36', '2026-11-20 08:20:36'),
-(2, 2, '2026-11-19', 'Beli Tabung Gas LPG 12kg (2 tabung)', 420000.00, '2026-11-20 08:20:36', '2026-11-20 08:20:36');
+INSERT INTO `beban` (`id_beban`, `id_user`, `tanggal_beban`, `kode_akun`, `nama_beban`, `total`, `status`, `created_at`, `updated_at`) VALUES
+(1, 2, '2026-11-18', '6103', 'Bayar Listrik & Air PLN/PAM November', 350000.00, 'terverifikasi', '2026-11-20 08:20:36', '2026-11-20 08:20:36'),
+(2, 2, '2026-11-19', '6104', 'Beli Tabung Gas LPG 12kg (2 tabung)', 420000.00, 'terverifikasi', '2026-11-20 08:20:36', '2026-11-20 08:20:36');
 
 INSERT INTO `jurnal_umum_pembelian` (`id`, `id_pembelian`, `kode_akun`, `debit`, `kredit`, `created_at`) VALUES
 (1, 1, '1301', 1200000.00, 0.00, '2026-11-20 08:20:36'),
