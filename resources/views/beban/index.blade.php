@@ -27,7 +27,7 @@
                     <tr class="h-12 hover:bg-page/50">
                         <td class="px-5 py-2 text-muted">{{ $b->tanggal_beban->translatedFormat('d F Y') }}</td>
                         <td class="px-5 py-2 font-bold text-ink">{{ $b->nama_beban }}</td>
-                        <td class="px-5 py-2 font-medium">{{ $b->jurnalDebit?->akun?->nama_akun ?? '-' }}</td>
+                        <td class="px-5 py-2 font-medium">{{ $b->akun?->nama_akun ?? $b->jurnalDebit?->akun?->nama_akun ?? '-' }}</td>
                         <td class="px-5 py-2 text-muted">{{ $b->user->name }}</td>
                         <td class="px-5 py-2 text-right font-bold text-ink">{{ rupiah($b->total) }}</td>
                         <td class="px-5 py-2"><x-label-status :status="$b->status" /></td>
