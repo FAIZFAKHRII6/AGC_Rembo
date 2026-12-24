@@ -6,16 +6,27 @@
     <div class="flex justify-between items-center mb-6">
         <div>
             <a href="{{ route('pembelian.index') }}" class="text-[13px] text-muted hover:text-ink">&larr; Kembali ke riwayat</a>
-            <h2 class="text-[22px] font-bold text-ink mt-1">Nota {{ $pembelian->no_nota }}</h2>
+            <div class="flex items-center gap-3 mt-1">
+                <h2 class="text-[22px] font-bold text-ink">Nota {{ $pembelian->no_nota }}</h2>
+                <x-label-status :status="$pembelian->status" />
+            </div>
         </div>
     </div>
 
     <div class="space-y-6">
-        <div class="bg-surface border border-line rounded-card p-6 grid grid-cols-4 gap-x-8 gap-y-4 text-[14px]">
+        @if (($pembelian->status ?? 'menunggu') === 'ditolak')
+            <div class="bg-danger-50 border border-danger-200 rounded-card p-4 text-[14px] text-danger-700">
+                <p class="font-bold">Transaksi Ditolak</p>
+                <p class="mt-1">Alasan: {{ $pembelian->alasan_ditolak ?: '-' }}</p>
+            </div>
+        @endif
+
+        <div class="bg-surface border border-line rounded-card p-6 grid grid-cols-5 gap-x-8 gap-y-4 text-[14px]">
             <div><p class="text-[12px] font-bold text-muted uppercase">Tanggal</p><p class="mt-1 text-ink">{{ $pembelian->tanggal_pembelian->translatedFormat('d F Y') }}</p></div>
             <div><p class="text-[12px] font-bold text-muted uppercase">Supplier</p><p class="mt-1 text-ink">{{ $pembelian->supplier->nama_supplier }}</p></div>
             <div><p class="text-[12px] font-bold text-muted uppercase">Pencatat</p><p class="mt-1 text-ink">{{ $pembelian->user->name }}</p></div>
             <div><p class="text-[12px] font-bold text-muted uppercase">Total</p><p class="mt-1 font-bold text-ink">{{ rupiah($pembelian->total_pembelian) }}</p></div>
+            <div><p class="text-[12px] font-bold text-muted uppercase">Status</p><p class="mt-1"><x-label-status :status="$pembelian->status" /></p></div>
         </div>
 
         <div class="bg-surface border border-line rounded-card overflow-hidden">
