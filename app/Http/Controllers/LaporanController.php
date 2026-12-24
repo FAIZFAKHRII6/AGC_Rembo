@@ -29,6 +29,7 @@ class LaporanController extends Controller
         $cari = trim((string) $request->query('cari'));
 
         $dasar = fn () => Penjualan::query()
+            ->where('penjualan.status', 'terverifikasi')
             ->whereBetween('penjualan.tanggal_penjualan', [$p->dari->copy()->startOfDay(), $p->sampai->copy()->endOfDay()])
             ->when($idChannel, fn ($q) => $q->where('penjualan.id_channel', $idChannel))
             ->when($metode, fn ($q) => $q->where('penjualan.metode_pembayaran', $metode));
@@ -70,6 +71,7 @@ class LaporanController extends Controller
         $cari = trim((string) $request->query('cari'));
 
         $dasar = fn () => Pembelian::query()
+            ->where('status', 'terverifikasi')
             ->whereBetween('tanggal_pembelian', [$p->dari->toDateString(), $p->sampai->toDateString()])
             ->when($idSupplier, fn ($q) => $q->where('id_supplier', $idSupplier))
             ->when($cari !== '', fn ($q) => $q->where('no_nota', 'like', "%{$cari}%"));
@@ -114,9 +116,11 @@ class LaporanController extends Controller
 
         $masuk = DB::table('detail_pembelian as d')->join('pembelian as p', 'd.id_pembelian', '=', 'p.id_pembelian')
             ->where('d.id_bahan_baku', $id)
+            ->where('p.status', 'terverifikasi')
             ->selectRaw("p.tanggal_pembelian AS tgl, CONCAT(p.tanggal_pembelian, ' 00:00:00') AS waktu, p.no_nota AS ref, 'Pembelian' AS jenis, d.qty AS masuk, 0 AS keluar")->get();
         $keluar = DB::table('pemakaian_bahan as u')->join('penjualan as p', 'u.id_penjualan', '=', 'p.id_penjualan')
             ->where('u.id_bahan_baku', $id)
+            ->where('p.status', 'terverifikasi')
             ->selectRaw("DATE(p.tanggal_penjualan) AS tgl, p.tanggal_penjualan AS waktu, p.no_nota AS ref, 'Penjualan' AS jenis, 0 AS masuk, u.jumlah_pakai AS keluar")->get();
 
         $gerakan = $masuk->merge($keluar)->sortBy([['waktu', 'asc'], ['ref', 'asc']])->values();
@@ -255,6 +259,7 @@ class LaporanController extends Controller
         $terbesar = collect($lr['beban'])->sortByDesc('jumlah')->first();
 
         $terjual = DB::table('detail_penjualan as d')->join('penjualan as j', 'd.id_penjualan', '=', 'j.id_penjualan')
+            ->where('j.status', 'terverifikasi')
             ->whereBetween('j.tanggal_penjualan', [$p->dari->copy()->startOfDay(), $p->sampai->copy()->endOfDay()])
             ->groupBy('d.id_menu')->selectRaw('d.id_menu, SUM(d.qty) AS qty')->pluck('qty', 'id_menu');
 
