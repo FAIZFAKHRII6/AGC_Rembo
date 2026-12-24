@@ -63,7 +63,8 @@ Route::middleware(['auth', 'user.aktif'])->group(function () {
         Route::get('/master/bahan/{bahanBaku}', [BahanBakuController::class, 'show'])->whereNumber('bahanBaku')->name('master.bahan.show');
         Route::get('/master/bahan/{bahanBaku}/ubah', [BahanBakuController::class, 'edit'])->name('master.bahan.edit');
         Route::post('/master/bahan', [BahanBakuController::class, 'store'])->name('master.bahan.store');
-        Route::put('/master/bahan/{bahanBaku}', [BahanBakuController::class, 'update'])->name('master.bahan.update');    });
+        Route::put('/master/bahan/{bahanBaku}', [BahanBakuController::class, 'update'])->name('master.bahan.update');
+    });
 
     // ---------------- OWNER ----------------
     Route::middleware('role:owner')->prefix('owner')->group(function () {
@@ -89,7 +90,8 @@ Route::middleware(['auth', 'user.aktif'])->group(function () {
         });
 
         Route::get('/verifikasi', [VerifikasiController::class, 'index'])->name('verifikasi.index');
-        Route::post('/verifikasi/{jenis}/{id}/setujui', [VerifikasiController::class, 'setujui'])->name('verifikasi.setujui');
-        Route::post('/verifikasi/{jenis}/{id}/tolak', [VerifikasiController::class, 'tolak'])->name('verifikasi.tolak');
+        Route::get('/verifikasi/{jenis}/{id}', [VerifikasiController::class, 'show'])->whereNumber('id')->name('verifikasi.show');
+        Route::post('/verifikasi/{jenis}/{id}/setujui', [VerifikasiController::class, 'setujui'])->whereNumber('id')->name('verifikasi.setujui');
+        Route::post('/verifikasi/{jenis}/{id}/tolak', [VerifikasiController::class, 'tolak'])->whereNumber('id')->name('verifikasi.tolak');
     });
 });
