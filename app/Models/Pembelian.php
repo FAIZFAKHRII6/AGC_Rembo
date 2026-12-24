@@ -11,9 +11,15 @@ class Pembelian extends Model
     protected $table = 'pembelian';
     protected $primaryKey = 'id_pembelian';
 
-    protected $fillable = ['no_nota', 'tanggal_pembelian', 'total_pembelian', 'id_supplier', 'id_user'];
+    protected $fillable = [
+        'no_nota', 'tanggal_pembelian', 'total_pembelian', 'id_supplier', 'id_user',
+        'status', 'diverifikasi_oleh', 'diverifikasi_pada', 'alasan_ditolak',
+    ];
 
-    protected $casts = ['tanggal_pembelian' => 'date'];
+    protected $casts = [
+        'tanggal_pembelian' => 'date',
+        'diverifikasi_pada' => 'datetime',
+    ];
 
     public function supplier()
     {
@@ -23,6 +29,11 @@ class Pembelian extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'id_user');
+    }
+
+    public function verifikator()
+    {
+        return $this->belongsTo(User::class, 'diverifikasi_oleh', 'id_user');
     }
 
     public function detail()
@@ -41,40 +52,25 @@ class Pembelian extends Model
      *
      * @param array{id_supplier:int,no_nota:string,tanggal_pembelian:string,items:array} $data
      */
-    public static function catat(array $data, User $user, ?self $lama = null): self
+    public static function catat(array $data, User $user): self
     {
         $sudahAda = self::where('id_supplier', $data['id_supplier'])
             ->where('no_nota', $data['no_nota'])
-            ->when($lama, fn ($q) => $q->where('id_pembelian', '!=', $lama->id_pembelian))->exists();
+            ->exists();
         if ($sudahAda) {
             throw new TransaksiGagal("Nota {$data['no_nota']} sudah pernah dicatat untuk supplier tersebut.");
         }
 
-        return DB::transaction(function () use ($data, $user, $lama) {
-            // Edit: tarik kembali stok dari pembelian lama, hapus detail dan jurnalnya, lalu catat ulang.
-            if ($lama) {
-                foreach ($lama->detail as $d) {
-                    BahanBaku::lockForUpdate()->findOrFail($d->id_bahan_baku)->kurangiStok((float) $d->qty, (float) $d->harga_beli);
-                }
-                $lama->detail()->delete();
-                JurnalPembelian::where('id_pembelian', $lama->id_pembelian)->delete();
-            }
-
+        return DB::transaction(function () use ($data, $user) {
             $total = collect($data['items'])->sum(fn ($it) => (float) $it['qty'] * (float) $it['harga_beli']);
 
-            $atribut = [
+            $pembelian = self::create([
                 'no_nota' => $data['no_nota'],
                 'tanggal_pembelian' => $data['tanggal_pembelian'],
                 'total_pembelian' => $total,
                 'id_supplier' => $data['id_supplier'],
-            ];
-
-            if ($lama) {
-                $lama->update($atribut);
-                $pembelian = $lama;
-            } else {
-                $pembelian = self::create($atribut + ['id_user' => $user->id_user]);
-            }
+                'id_user' => $user->id_user,
+            ]);
 
             foreach ($data['items'] as $it) {
                 $qty = (float) $it['qty'];
