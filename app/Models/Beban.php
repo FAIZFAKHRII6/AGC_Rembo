@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 
 class Beban extends Model
 {
@@ -11,7 +10,7 @@ class Beban extends Model
     protected $primaryKey = 'id_beban';
 
     protected $fillable = [
-        'id_user', 'tanggal_beban', 'nama_beban', 'total',
+        'id_user', 'tanggal_beban', 'kode_akun', 'nama_beban', 'total',
         'status', 'diverifikasi_oleh', 'diverifikasi_pada', 'alasan_ditolak',
     ];
 
@@ -31,6 +30,11 @@ class Beban extends Model
         return $this->belongsTo(User::class, 'diverifikasi_oleh', 'id_user');
     }
 
+    public function akun()
+    {
+        return $this->belongsTo(Coa::class, 'kode_akun', 'kode_akun');
+    }
+
     public function jurnal()
     {
         return $this->hasMany(JurnalBeban::class, 'id_beban');
@@ -42,21 +46,39 @@ class Beban extends Model
         return $this->hasOne(JurnalBeban::class, 'id_beban')->where('debit', '>', 0);
     }
 
-    /** Catat beban operasional + jurnal Akun Beban (D) / Kas (K). */
+    /** Catat beban operasional dengan status menunggu verifikasi Owner. */
     public static function catat(array $data, User $user): self
     {
-        return DB::transaction(function () use ($data, $user) {
-            $beban = self::create([
-                'tanggal_beban' => $data['tanggal_beban'],
-                'nama_beban' => $data['nama_beban'],
-                'total' => $data['total'],
-                'id_user' => $user->id_user,
-            ]);
+        return self::create([
+            'tanggal_beban' => $data['tanggal_beban'],
+            'kode_akun' => $data['kode_akun'],
+            'nama_beban' => $data['nama_beban'],
+            'total' => $data['total'],
+            'id_user' => $user->id_user,
+            'status' => 'menunggu',
+        ]);
+    }
 
-            JurnalBeban::create(['id_beban' => $beban->id_beban, 'kode_akun' => $data['kode_akun'], 'debit' => $data['total'], 'kredit' => 0]);
-            JurnalBeban::create(['id_beban' => $beban->id_beban, 'kode_akun' => Coa::KAS, 'debit' => 0, 'kredit' => $data['total']]);
+    /** Buat jurnal Akun Beban (D) / Kas (K) saat disetujui Owner. */
+    public function posting(): void
+    {
+        JurnalBeban::create([
+            'id_beban' => $this->id_beban,
+            'kode_akun' => $this->kode_akun,
+            'debit' => $this->total,
+            'kredit' => 0,
+        ]);
+        JurnalBeban::create([
+            'id_beban' => $this->id_beban,
+            'kode_akun' => Coa::KAS,
+            'debit' => 0,
+            'kredit' => $this->total,
+        ]);
+    }
 
-            return $beban;
-        });
+    /** Batalkan efek beban yang sudah ter-posting: hapus jurnalnya. */
+    public static function batalkanEfek(self $nota): void
+    {
+        JurnalBeban::where('id_beban', $nota->id_beban)->delete();
     }
 }
