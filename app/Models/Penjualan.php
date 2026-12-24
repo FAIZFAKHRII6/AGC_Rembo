@@ -15,10 +15,12 @@ class Penjualan extends Model
         'no_nota', 'id_user', 'id_pelanggan', 'id_channel', 'tanggal_penjualan',
         'metode_pembayaran', 'komisi', 'diskon', 'total_penjualan',
         'no_pesanan_channel', 'bukti_path', 'ocr_teks',
+        'status', 'diverifikasi_oleh', 'diverifikasi_pada', 'alasan_ditolak',
     ];
 
     protected $casts = [
         'tanggal_penjualan' => 'datetime',
+        'diverifikasi_pada' => 'datetime',
         'komisi' => 'float',
         'diskon' => 'float',
         'total_penjualan' => 'float',
@@ -43,6 +45,11 @@ class Penjualan extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'id_user');
+    }
+
+    public function verifikator()
+    {
+        return $this->belongsTo(User::class, 'diverifikasi_oleh', 'id_user');
     }
 
     public function detail()
@@ -85,28 +92,25 @@ class Penjualan extends Model
     /**
      * Catat penjualan di tempat / online:
      * validasi stok berdasarkan resep, potong stok, catat HPP, lalu jurnal seimbang.
-     *
-     * Bila $lama diisi (edit), efek nota lama dibatalkan dulu (stok dikembalikan, detail/pemakaian/jurnal dihapus)
-     * lalu nota dicatat ulang dengan data baru; nomor nota, tanggal, dan pencatat asli tetap.
      */
-    public static function catat(array $data, User $user, ?self $lama = null): self
+    public static function catat(array $data, User $user): self
     {
         $online = $data['tipe_channel'] === 'online';
         $noPesanan = $data['no_pesanan_channel'] ?? null;
 
         if ($online && $noPesanan) {
-            $sudahAda = self::where('id_channel', $data['id_channel'])->where('no_pesanan_channel', $noPesanan)
-                ->when($lama, fn ($q) => $q->where('id_penjualan', '!=', $lama->id_penjualan))->exists();
-            if ($sudahAda) {
-                throw new TransaksiGagal("Pesanan {$noPesanan} sudah pernah dicatat.");
+            $notaLama = self::where('id_channel', $data['id_channel'])
+                ->where('no_pesanan_channel', $noPesanan)
+                ->first();
+            if ($notaLama) {
+                throw new TransaksiGagal(
+                    "Pesanan {$noPesanan} sudah pernah dicatat di nota {$notaLama->no_nota}. Periksa kembali nomor pada struk.",
+                    'no_pesanan_channel'
+                );
             }
         }
 
-        return DB::transaction(function () use ($data, $user, $online, $noPesanan, $lama) {
-            if ($lama) {
-                self::batalkanEfek($lama);
-            }
-
+        return DB::transaction(function () use ($data, $user, $online, $noPesanan) {
             $kebutuhan = [];
             $detailData = [];
             $totalBruto = 0;
@@ -158,19 +162,14 @@ class Penjualan extends Model
                 'komisi' => $komisi,
                 'total_penjualan' => $totalNet,
                 'no_pesanan_channel' => $noPesanan,
-                'ocr_teks' => $data['ocr_teks'] ?? $lama?->ocr_teks,
+                'ocr_teks' => $data['ocr_teks'] ?? null,
             ];
 
-            if ($lama) {
-                $lama->update($atribut);
-                $penjualan = $lama;
-            } else {
-                $penjualan = self::create($atribut + [
-                    'no_nota' => self::nomorNotaBaru(),
-                    'id_user' => $user->id_user,
-                    'tanggal_penjualan' => now(),
-                ]);
-            }
+            $penjualan = self::create($atribut + [
+                'no_nota' => self::nomorNotaBaru(),
+                'id_user' => $user->id_user,
+                'tanggal_penjualan' => now(),
+            ]);
 
             $penjualan->detail()->createMany($detailData);
 
@@ -212,7 +211,7 @@ class Penjualan extends Model
     }
 
     /** Batalkan efek nota: kembalikan stok bahan, hapus detail, pemakaian bahan, dan jurnalnya. */
-    private static function batalkanEfek(self $nota): void
+    public static function batalkanEfek(self $nota): void
     {
         foreach (PemakaianBahan::where('id_penjualan', $nota->id_penjualan)->get() as $pakai) {
             BahanBaku::lockForUpdate()->find($pakai->id_bahan_baku)?->increment('stok', $pakai->jumlah_pakai);
