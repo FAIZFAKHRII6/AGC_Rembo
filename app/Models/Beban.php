@@ -10,13 +10,25 @@ class Beban extends Model
     protected $table = 'beban';
     protected $primaryKey = 'id_beban';
 
-    protected $fillable = ['id_user', 'tanggal_beban', 'nama_beban', 'total'];
+    protected $fillable = [
+        'id_user', 'tanggal_beban', 'nama_beban', 'total',
+        'status', 'diverifikasi_oleh', 'diverifikasi_pada', 'alasan_ditolak',
+    ];
 
-    protected $casts = ['tanggal_beban' => 'date', 'total' => 'float'];
+    protected $casts = [
+        'tanggal_beban' => 'date',
+        'diverifikasi_pada' => 'datetime',
+        'total' => 'float',
+    ];
 
     public function user()
     {
         return $this->belongsTo(User::class, 'id_user');
+    }
+
+    public function verifikator()
+    {
+        return $this->belongsTo(User::class, 'diverifikasi_oleh', 'id_user');
     }
 
     public function jurnal()
@@ -31,22 +43,15 @@ class Beban extends Model
     }
 
     /** Catat beban operasional + jurnal Akun Beban (D) / Kas (K). */
-    public static function catat(array $data, User $user, ?self $lama = null): self
+    public static function catat(array $data, User $user): self
     {
-        return DB::transaction(function () use ($data, $user, $lama) {
-            $atribut = [
+        return DB::transaction(function () use ($data, $user) {
+            $beban = self::create([
                 'tanggal_beban' => $data['tanggal_beban'],
                 'nama_beban' => $data['nama_beban'],
                 'total' => $data['total'],
-            ];
-
-            if ($lama) {
-                $lama->update($atribut);
-                $lama->jurnal()->delete();
-                $beban = $lama;
-            } else {
-                $beban = self::create($atribut + ['id_user' => $user->id_user]);
-            }
+                'id_user' => $user->id_user,
+            ]);
 
             JurnalBeban::create(['id_beban' => $beban->id_beban, 'kode_akun' => $data['kode_akun'], 'debit' => $data['total'], 'kredit' => 0]);
             JurnalBeban::create(['id_beban' => $beban->id_beban, 'kode_akun' => Coa::KAS, 'debit' => 0, 'kredit' => $data['total']]);
