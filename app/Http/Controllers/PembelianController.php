@@ -10,11 +10,19 @@ use Illuminate\Http\Request;
 
 class PembelianController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $pembelian = Pembelian::with(['supplier', 'user'])->latest('tanggal_pembelian')->get();
+        $status = $request->query('status');
+        if (! in_array($status, ['menunggu', 'terverifikasi', 'ditolak'], true)) {
+            $status = null;
+        }
 
-        return view('pembelian.index', compact('pembelian'));
+        $pembelian = Pembelian::with(['supplier', 'user'])
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->latest('tanggal_pembelian')
+            ->get();
+
+        return view('pembelian.index', compact('pembelian', 'status'));
     }
 
     public function create()
@@ -27,30 +35,9 @@ class PembelianController extends Controller
 
     public function show(Pembelian $pembelian)
     {
-        $pembelian->load(['supplier', 'user', 'detail.bahanBaku', 'jurnal']);
+        $pembelian->load(['supplier', 'user', 'verifikator', 'detail.bahanBaku', 'jurnal']);
 
         return view('pembelian.show', compact('pembelian'));
-    }
-
-    public function edit(Pembelian $pembelian)
-    {
-        return view('pembelian.create', [
-            'pembelian' => $pembelian->load('detail'),
-            'daftarSupplier' => Supplier::orderBy('nama_supplier')->get(),
-            'daftarBahan' => BahanBaku::orderBy('nama_bahan_baku')->get(),
-        ]);
-    }
-
-    public function update(Request $request, Pembelian $pembelian)
-    {
-        try {
-            Pembelian::catat($this->validasi($request), $request->user(), $pembelian);
-        } catch (TransaksiGagal $e) {
-            return back()->withInput()->with('pesan_error', $e->getMessage());
-        }
-
-        return redirect()->route('pembelian.show', $pembelian)
-            ->with('pesan_sukses', "Pembelian {$pembelian->no_nota} berhasil diperbarui. Stok dan jurnal dihitung ulang otomatis.");
     }
 
     private function validasi(Request $request): array
@@ -79,6 +66,6 @@ class PembelianController extends Controller
         }
 
         return redirect()->route('pembelian.index')
-            ->with('pesan_sukses', "Pembelian {$pembelian->no_nota} berhasil dicatat dan dijurnal otomatis.");
+            ->with('pesan_sukses', "Nota {$pembelian->no_nota} tersimpan. Menunggu verifikasi Owner.");
     }
 }
