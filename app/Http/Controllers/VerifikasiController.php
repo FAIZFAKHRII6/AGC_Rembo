@@ -29,7 +29,7 @@ class VerifikasiController extends Controller
                     'id' => $item->id_pembelian,
                     'tanggal' => $item->tanggal_pembelian,
                     'keterangan' => ($item->no_nota ?? '-') . ' · ' . ($item->supplier->nama_supplier ?? '-'),
-                    'total' => $item->total_pembelian ?? $item->total ?? 0,
+                    'total' => (float) $item->total_pembelian,
                     'status' => $item->status ?? 'menunggu',
                     'alasan_ditolak' => $item->alasan_ditolak,
                     'pencatat' => $item->user->name ?? '-',
@@ -47,7 +47,7 @@ class VerifikasiController extends Controller
                     'id' => $item->id_penjualan,
                     'tanggal' => $item->tanggal_penjualan,
                     'keterangan' => $item->no_nota ?? ('Penjualan #' . $item->id_penjualan),
-                    'total' => $item->total_penjualan ?? $item->total_bayar ?? $item->total ?? 0,
+                    'total' => (float) $item->total_penjualan,
                     'status' => $item->status ?? 'menunggu',
                     'alasan_ditolak' => $item->alasan_ditolak,
                     'pencatat' => $item->user->name ?? '-',
@@ -64,8 +64,8 @@ class VerifikasiController extends Controller
                     'label' => 'Beban',
                     'id' => $item->id_beban,
                     'tanggal' => $item->tanggal_beban,
-                    'keterangan' => $item->nama_beban ?? $item->keterangan ?? $item->uraian ?? '-',
-                    'total' => $item->nominal ?? $item->jumlah ?? 0,
+                    'keterangan' => $item->nama_beban ?? '-',
+                    'total' => (float) $item->total,
                     'status' => $item->status ?? 'menunggu',
                     'alasan_ditolak' => $item->alasan_ditolak,
                     'pencatat' => $item->user->name ?? '-',
@@ -76,6 +76,21 @@ class VerifikasiController extends Controller
             'daftar' => $daftar->sortByDesc('tanggal')->values(),
             'jenis' => $jenis,
             'status' => $status,
+        ]);
+    }
+
+    public function show(string $jenis, int $id)
+    {
+        $transaksi = match ($jenis) {
+            'pembelian' => Pembelian::with(['supplier', 'user', 'verifikator', 'detail.bahanBaku', 'jurnal.akun'])->findOrFail($id),
+            'penjualan' => Penjualan::with(['channel', 'pelanggan', 'user', 'verifikator', 'detail.menu', 'pemakaian.bahanBaku', 'jurnal.akun'])->findOrFail($id),
+            'beban' => Beban::with(['user', 'verifikator', 'jurnalDebit.akun', 'jurnal.akun'])->findOrFail($id),
+            default => abort(404),
+        };
+
+        return view('owner.verifikasi.show', [
+            'jenis' => $jenis,
+            'transaksi' => $transaksi,
         ]);
     }
 
@@ -127,9 +142,9 @@ class VerifikasiController extends Controller
                 $model->save();
             });
 
-            return back()->with('sukses', 'Transaksi berhasil diverifikasi.');
+            return back()->with('pesan_sukses', 'Transaksi berhasil diverifikasi.');
         } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->with('pesan_error', $e->getMessage());
         }
     }
 
@@ -146,7 +161,7 @@ class VerifikasiController extends Controller
         $model->alasan_ditolak = $request->input('alasan_ditolak');
         $model->save();
 
-        return back()->with('sukses', 'Transaksi ditolak dengan alasan.');
+        return back()->with('pesan_sukses', 'Transaksi ditolak dengan alasan.');
     }
 
     private function cariTransaksi(string $jenis, int $id)
