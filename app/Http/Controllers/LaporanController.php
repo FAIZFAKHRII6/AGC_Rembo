@@ -76,7 +76,7 @@ class LaporanController extends Controller
             ->when($idSupplier, fn ($q) => $q->where('id_supplier', $idSupplier))
             ->when($cari !== '', fn ($q) => $q->where('no_nota', 'like', "%{$cari}%"));
 
-        $daftar = $dasar()->with(['supplier', 'user', 'detail.bahanBaku'])
+        $daftar = $dasar()->with(['supplier', 'user', 'detail.bahanBaku', 'detail.konversi'])
             ->latest('tanggal_pembelian')->latest('id_pembelian')->paginate(10)->withQueryString();
 
         return view('laporan.pembelian', [
@@ -114,10 +114,12 @@ class LaporanController extends Controller
         $p = Periode::dari($request);
         $id = $bahanBaku->id_bahan_baku;
 
-        $masuk = DB::table('detail_pembelian as d')->join('pembelian as p', 'd.id_pembelian', '=', 'p.id_pembelian')
+        $masuk = DB::table('detail_pembelian as d')
+            ->join('pembelian as p', 'd.id_pembelian', '=', 'p.id_pembelian')
+            ->leftJoin('konversi_satuan as k', 'd.konversi_satuan_id', '=', 'k.id')
             ->where('d.id_bahan_baku', $id)
             ->where('p.status', 'terverifikasi')
-            ->selectRaw("p.tanggal_pembelian AS tgl, CONCAT(p.tanggal_pembelian, ' 00:00:00') AS waktu, p.no_nota AS ref, 'Pembelian' AS jenis, d.qty AS masuk, 0 AS keluar")->get();
+            ->selectRaw("p.tanggal_pembelian AS tgl, CONCAT(p.tanggal_pembelian, ' 00:00:00') AS waktu, p.no_nota AS ref, 'Pembelian' AS jenis, (d.qty * COALESCE(k.faktor, 1)) AS masuk, 0 AS keluar")->get();
         $keluar = DB::table('pemakaian_bahan as u')->join('penjualan as p', 'u.id_penjualan', '=', 'p.id_penjualan')
             ->where('u.id_bahan_baku', $id)
             ->where('p.status', 'terverifikasi')
