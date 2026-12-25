@@ -77,47 +77,6 @@
                     <tr class="{{ $latar }}">
                         <td class="{{ $garis }} px-3 py-1 text-[12px] italic text-muted">
                             ({{ $awal->ket }}) <span class="font-semibold not-italic text-ink ml-1">{{ $awal->no_ref }}</span> <span class="ml-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold not-italic">{{ ucfirst($awal->sumber) }}</span>
-                            @if (strtolower((string) $awal->sumber) === 'penjualan' && $rincian->isNotEmpty())
-                                <details class="mt-1.5 not-italic">
-                                    <summary class="cursor-pointer text-primary-600 hover:underline font-semibold">Lihat rincian HPP</summary>
-                                    <div class="mt-2 p-2.5 rounded-lg bg-white border border-line text-[12px] text-ink space-y-2">
-                                        @if ($daftarMenu->isNotEmpty())
-                                            <div class="text-muted">
-                                                Menu:
-                                                <span class="font-medium text-ink">
-                                                    {{ $daftarMenu->map(fn ($m) => rtrim(rtrim(number_format((float) $m->qty, 2, ',', '.'), '0'), ',') . '× ' . ($m->menu->nama_menu ?? '-'))->implode(', ') }}
-                                                </span>
-                                            </div>
-                                        @endif
-                                        <table class="w-full border-collapse text-[12px]">
-                                            <thead>
-                                                <tr class="border-b border-line text-left text-muted">
-                                                    <th class="py-1 pr-2 font-semibold">Bahan baku</th>
-                                                    <th class="py-1 px-2 text-right font-semibold">Jumlah pakai</th>
-                                                    <th class="py-1 px-2 text-right font-semibold">Harga rata-rata</th>
-                                                    <th class="py-1 pl-2 text-right font-semibold">Subtotal</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach ($rincian as $item)
-                                                    <tr class="border-b border-line/60">
-                                                        <td class="py-1 pr-2">{{ $item->bahanBaku->nama_bahan_baku ?? '-' }}</td>
-                                                        <td class="py-1 px-2 text-right whitespace-nowrap">{{ number_format((float) $item->jumlah_pakai, 3, ',', '.') . ' ' . ($item->bahanBaku->satuan ?? '') }}</td>
-                                                        <td class="py-1 px-2 text-right whitespace-nowrap">Rp {{ number_format((float) $item->harga_pokok, 2, ',', '.') }}</td>
-                                                        <td class="py-1 pl-2 text-right whitespace-nowrap">Rp {{ number_format((float) $item->subtotal, 2, ',', '.') }}</td>
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                            <tfoot>
-                                                <tr class="font-semibold">
-                                                    <td colspan="3" class="pt-1.5 pr-2 text-right">Total HPP</td>
-                                                    <td class="pt-1.5 pl-2 text-right whitespace-nowrap">Rp {{ number_format((float) $rincian->sum('subtotal'), 0, ',', '.') }}</td>
-                                                </tr>
-                                            </tfoot>
-                                        </table>
-                                    </div>
-                                </details>
-                            @endif
                         </td>
                         <td class="{{ $garis }}"></td>
                         <td class="{{ $garis }}"></td>
@@ -147,24 +106,3 @@
         {{ $paginator->links('pagination.rembo') }}
     </div>
 @endsection
-
-@push('scripts')
-<script>
-    (function () {
-        let sebelumCetak = [];
-        window.addEventListener('beforeprint', function () {
-            sebelumCetak = [];
-            document.querySelectorAll('details').forEach(function (el) {
-                sebelumCetak.push({ el: el, open: el.open });
-                el.open = true;
-            });
-        });
-        window.addEventListener('afterprint', function () {
-            sebelumCetak.forEach(function (item) {
-                item.el.open = item.open;
-            });
-            sebelumCetak = [];
-        });
-    })();
-</script>
-@endpush
