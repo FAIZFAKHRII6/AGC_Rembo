@@ -179,7 +179,7 @@ class AlurUtamaTest extends TestCase
         $this->actingAs($this->kasir());
         $nama = 'Channel Uji ' . uniqid();
 
-        $this->get('/channel')->assertOk()->assertSee('GoFood')->assertSee('Bawaan sistem');
+        $this->get('/channel')->assertOk()->assertSee('GoFood')->assertSee('Lihat')->assertSee('Edit')->assertDontSee('Bawaan sistem');
         $this->post('/channel', ['nama_channel' => $nama, 'status' => 'Aktif', 'persen_komisi' => 15])
             ->assertSessionHas('pesan_sukses');
         $id = \App\Models\ChannelPenjualan::where('nama_channel', $nama)->value('id_channel');
