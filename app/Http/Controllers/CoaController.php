@@ -27,9 +27,13 @@ class CoaController extends Controller
                 return $a;
             })->values();
 
+        $totalSaldoDebit = (float) $semua->where('saldo_normal', 'Debit')->sum('saldo_awal');
+        $totalSaldoKredit = (float) $semua->where('saldo_normal', 'Kredit')->sum('saldo_awal');
+
         return view('owner.coa.index', [
             'daftar' => $daftar, 'kategori' => $kategori, 'cari' => $cari,
             'jumlah' => $semua->groupBy('kategori')->map->count(), 'total' => $semua->count(),
+            'totalSaldoDebit' => $totalSaldoDebit, 'totalSaldoKredit' => $totalSaldoKredit,
         ]);
     }
 
@@ -44,6 +48,7 @@ class CoaController extends Controller
             'kode_akun' => ['required', 'digits:4', 'unique:coa,kode_akun'],
             'nama_akun' => ['required', 'string', 'max:100'],
             'kategori' => ['required', Rule::in(array_keys(Coa::PANDUAN))],
+            'saldo_awal' => ['nullable', 'numeric', 'min:0'],
         ], [
             'kode_akun.digits' => 'Kode akun harus 4 digit angka, contoh 6106.',
             'kode_akun.unique' => 'Kode akun tersebut sudah dipakai.',
@@ -56,8 +61,19 @@ class CoaController extends Controller
             ]);
         }
 
+        $saldoAwal = in_array($data['kategori'], ['Aset', 'Kewajiban', 'Ekuitas'], true)
+            ? (float) ($data['saldo_awal'] ?? 0)
+            : 0;
+
         // Saldo normal tidak diinput: ditentukan sistem dari kategori sesuai aturan akuntansi.
-        Coa::create($data + ['saldo_normal' => Coa::saldoNormalUntuk($data['kategori']), 'saldo_awal' => 0, 'aktif' => true]);
+        Coa::create([
+            'kode_akun' => $data['kode_akun'],
+            'nama_akun' => $data['nama_akun'],
+            'kategori' => $data['kategori'],
+            'saldo_normal' => Coa::saldoNormalUntuk($data['kategori']),
+            'saldo_awal' => $saldoAwal,
+            'aktif' => true,
+        ]);
 
         return redirect()->route('coa.index')->with('pesan_sukses', "Akun {$data['kode_akun']} - {$data['nama_akun']} berhasil ditambahkan.");
     }
@@ -69,10 +85,23 @@ class CoaController extends Controller
 
     public function update(Request $request, Coa $coa)
     {
-        $data = $request->validate(['nama_akun' => ['required', 'string', 'max:100']]);
-        $coa->update($data);
+        $data = $request->validate([
+            'nama_akun' => ['required', 'string', 'max:100'],
+            'saldo_awal' => ['nullable', 'numeric', 'min:0'],
+        ]);
 
-        return redirect()->route('coa.index')->with('pesan_sukses', 'Nama akun berhasil diperbarui.');
+        $payload = ['nama_akun' => $data['nama_akun']];
+        if (in_array($coa->kategori, ['Aset', 'Kewajiban', 'Ekuitas'], true)) {
+            if (array_key_exists('saldo_awal', $data)) {
+                $payload['saldo_awal'] = (float) ($data['saldo_awal'] ?? 0);
+            }
+        } else {
+            $payload['saldo_awal'] = 0;
+        }
+
+        $coa->update($payload);
+
+        return redirect()->route('coa.index')->with('pesan_sukses', 'Akun berhasil diperbarui.');
     }
 
     public function toggle(Coa $coa)
