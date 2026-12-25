@@ -52,3 +52,16 @@
   - `tests/Feature/Tahap3KonversiStokTest.php`
 - **Belum Selesai / Catatan:**
   - Menjalankan `php artisan migrate && php vendor/bin/phpunit` pada database lokal untuk memverifikasi migrasi `resep.jumlah_input`, backfill `konversi_satuan`, serta seluruh tes Tahap 1, Tahap 2, dan Tahap 3.
+
+## Tahap 4 — Asal HPP dan Laporan Akuntansi (Menunggu Uji Lokal)
+- **Tanggal:** 25 Desember 2026
+- **Status:** Kode & tes telah diterapkan ke GitHub `main` (menunggu eksekusi `php artisan migrate && php vendor/bin/phpunit` di lingkungan lokal).
+- **File yang Diubah:**
+  - `resources/views/laporan/jurnal.blade.php`
+  - `app/Http/Controllers/LaporanController.php`, `app/Http/Controllers/CoaController.php`
+  - `resources/views/owner/coa/form.blade.php`, `resources/views/owner/coa/index.blade.php`
+  - `docs/progres-perbaikan.md`
+- **File Baru:**
+  - `tests/Feature/Tahap4AkuntansiTest.php`
+- **Belum Selesai / Catatan:**
+  - Menjalankan `php artisan migrate && php vendor/bin/phpunit` pada database lokal untuk memverifikasi seluruh tes Tahap 1, Tahap 2, Tahap 3, dan Tahap 4.
