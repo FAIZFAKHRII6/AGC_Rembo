@@ -51,15 +51,15 @@ class LihatEditTest extends TestCase
 
         $this->get("/penjualan/{$penjualan->id_penjualan}/ubah")->assertNotFound();
         $this->get("/penjualan/{$penjualan->id_penjualan}/edit")->assertNotFound();
-        $this->put("/penjualan/{$penjualan->id_penjualan}", [])->assertNotFound();
+        $this->put("/penjualan/{$penjualan->id_penjualan}", [])->assertStatus(405);
 
         $this->get("/pembelian/{$pembelian->id_pembelian}/edit")->assertNotFound();
         $this->get("/pembelian/{$pembelian->id_pembelian}/ubah")->assertNotFound();
-        $this->put("/pembelian/{$pembelian->id_pembelian}", [])->assertNotFound();
+        $this->put("/pembelian/{$pembelian->id_pembelian}", [])->assertStatus(405);
 
         $this->get("/beban/{$beban->id_beban}/edit")->assertNotFound();
         $this->get("/beban/{$beban->id_beban}/ubah")->assertNotFound();
-        $this->put("/beban/{$beban->id_beban}", [])->assertNotFound();
+        $this->put("/beban/{$beban->id_beban}", [])->assertStatus(405);
     }
 
     public function test_aksi_lihat_tampil_di_transaksi_dan_lihat_serta_edit_di_master(): void
