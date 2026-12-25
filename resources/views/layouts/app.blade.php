@@ -49,10 +49,12 @@
     </style>
     @stack('styles')
 </head>
-<body class="min-h-screen flex">
+<body x-data="{ sidebarBuka: false }" class="min-h-screen flex overflow-x-hidden">
+
+    <div x-cloak x-show="sidebarBuka" @click="sidebarBuka = false" class="fixed inset-0 bg-black/40 z-20 lg:hidden"></div>
 
     {{-- SIDEBAR --}}
-    <aside class="w-sidebar bg-surface border-r border-line min-h-screen fixed left-0 top-0 bottom-0 z-30 flex flex-col justify-between">
+    <aside class="w-sidebar bg-surface border-r border-line min-h-screen fixed left-0 top-0 bottom-0 z-30 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0" :class="sidebarBuka ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
         <div>
             <div class="h-topbar px-5 flex items-center gap-3 border-b border-line bg-surface">
                 <div class="w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-primary-600 to-amber-400 shadow-sm shrink-0 flex items-center justify-center overflow-hidden">
@@ -117,22 +119,27 @@
     </aside>
 
     {{-- KONTEN UTAMA --}}
-    <div class="ml-sidebar flex-1 flex flex-col min-h-screen">
-        <header class="h-topbar bg-surface border-b border-line px-8 flex items-center justify-between sticky top-0 z-20">
-            <div>
-                <p class="text-[12px] font-medium text-muted">@hasSection('breadcrumb') @yield('breadcrumb') @else RemboKas / @yield('title') @endif</p>
-                <h1 class="text-[20px] font-bold text-ink leading-tight">@yield('title')</h1>
+    <div class="lg:ml-sidebar flex-1 flex flex-col min-h-screen min-w-0">
+        <header class="h-topbar bg-surface border-b border-line px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sticky top-0 z-20">
+            <div class="flex items-center gap-3 min-w-0">
+                <button type="button" @click="sidebarBuka = !sidebarBuka" class="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-btn border border-line text-ink shrink-0" aria-label="Buka menu">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div class="min-w-0">
+                    <p class="text-[12px] font-medium text-muted truncate">@hasSection('breadcrumb') @yield('breadcrumb') @else RemboKas / @yield('title') @endif</p>
+                    <h1 class="text-[20px] font-bold text-ink leading-tight truncate">@yield('title')</h1>
+                </div>
             </div>
-            <div class="flex items-center gap-4" x-data="{ open: false }">
-                <div class="h-9 px-3.5 bg-subtle rounded-full border border-line flex items-center gap-2 text-[13px] font-medium text-ink">
+            <div class="flex items-center gap-4 shrink-0" x-data="{ open: false }">
+                <div class="h-9 px-3.5 bg-subtle rounded-full border border-line hidden sm:flex items-center gap-2 text-[13px] font-medium text-ink">
                     <i data-lucide="calendar" class="w-4 h-4 text-muted"></i>
                     <span>{{ now()->translatedFormat('l, d F Y') }}</span>
                 </div>
-                <div class="relative pl-4 border-l border-line" @click.outside="open = false" @keydown.escape.window="open = false">
+                <div class="relative sm:pl-4 sm:border-l sm:border-line" @click.outside="open = false" @keydown.escape.window="open = false">
                     <button type="button" @click="open = !open" :aria-expanded="open" aria-label="Buka pengaturan akun" class="h-10 flex items-center gap-3 text-left">
                         <span class="w-10 h-10 rounded-full bg-primary-100 text-primary-600 flex items-center justify-center font-bold text-[14px]">{{ $currentUser->inisial() }}</span>
                         <span>
-                            <span class="block text-[14px] font-semibold text-ink leading-tight">{{ preg_replace('/\s*\([^)]*\)$/', '', $currentUser->name) }}</span>
+                            <span class="block text-[14px] font-semibold text-ink leading-tight">{{ preg_replace('/s*([^)]*)$/', '', $currentUser->name) }}</span>
                             <span class="block text-[11px] text-muted capitalize">{{ $currentUser->role }}</span>
                         </span>
                         <i data-lucide="chevron-down" class="w-4 h-4 text-muted"></i>
@@ -153,7 +160,7 @@
             </div>
         </header>
 
-        <main class="p-8 max-w-[1240px] w-full">
+        <main class="p-4 sm:p-6 lg:p-8 max-w-[1240px] w-full min-w-0">
             @if (session('pesan_sukses'))
                 <div class="mb-6 p-4 rounded-btn bg-success-50 border border-success-700/20 text-success-700 text-[14px] font-semibold flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5"></i>
