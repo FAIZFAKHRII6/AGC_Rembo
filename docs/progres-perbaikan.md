@@ -36,3 +36,19 @@
   - `tests/Feature/Tahap2VerifikasiTest.php`
 - **Belum Selesai / Catatan:**
   - Menjalankan `php artisan migrate && php vendor/bin/phpunit` pada database lokal untuk memverifikasi migrasi `kode_akun` serta seluruh tes Tahap 1 & Tahap 2.
+
+## Tahap 3 — Satuan Pembelian, Resep, dan Kunci Stok (Menunggu Uji Lokal)
+- **Tanggal:** 25 Desember 2026
+- **Status:** Kode & tes telah diterapkan ke GitHub `main` (menunggu eksekusi `php artisan migrate && php vendor/bin/phpunit` di lingkungan lokal).
+- **File yang Diubah:**
+  - `app/Models/BahanBaku.php`, `app/Models/Resep.php`, `app/Models/DetailPembelian.php`, `app/Models/Pembelian.php`
+  - `app/Http/Controllers/BahanBakuController.php`, `PembelianController.php`, `MenuController.php`, `LaporanController.php`
+  - `resources/views/master/bahan-form.blade.php`, `resources/views/master/menu-form.blade.php`
+  - `resources/views/pembelian/create.blade.php`, `resources/views/pembelian/show.blade.php`, `resources/views/laporan/pembelian.blade.php`
+  - `tests/Feature/AlurUtamaTest.php`
+  - `docs/progres-perbaikan.md`
+- **File Baru:**
+  - `database/migrations/2026_12_25_000001_seed_konversi_satuan_dan_satuan_resep.php`
+  - `tests/Feature/Tahap3KonversiStokTest.php`
+- **Belum Selesai / Catatan:**
+  - Menjalankan `php artisan migrate && php vendor/bin/phpunit` pada database lokal untuk memverifikasi migrasi `resep.jumlah_input`, backfill `konversi_satuan`, serta seluruh tes Tahap 1, Tahap 2, dan Tahap 3.
