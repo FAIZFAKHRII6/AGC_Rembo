@@ -309,7 +309,7 @@ class AlurUtamaTest extends TestCase
         // Form tambah (kosong) dan ubah (terisi data tersimpan, termasuk resep)
         $this->get('/master/menu/tambah')->assertOk()->assertSee('Simpan Menu')->assertSee('Komposisi Resep (Per Porsi)');
         $this->get('/master/menu/2/ubah')->assertOk()->assertSee('value="Ayam Geprek Rembo"', false)->assertSee('Simpan Perubahan')
-            ->assertSee('jumlah\\u0022:0.2', false); // resep tersimpan dimuat ke baris form (JSON ter-escape oleh @js)
+            ->assertSee('jumlah\u0022:0.2', false); // resep tersimpan dimuat ke baris form (JSON ter-escape oleh @js)
         $this->get('/master/bahan/tambah')->assertOk()->assertSee('Simpan Bahan Baku');
         $this->get('/master/bahan/1/ubah')->assertOk()->assertSee('value="Daging Ayam Fillet"', false)->assertSee('Simpan Perubahan');
 
@@ -317,7 +317,7 @@ class AlurUtamaTest extends TestCase
         $this->from('/master/menu/tambah')->post('/master/menu', ['nama_menu' => 'Menu Gagal', 'kategori_menu' => 'Makanan', 'harga_jual' => 'abc',
             'status' => 'Tersedia', 'resep' => [['id_bahan_baku' => 1, 'jumlah_pakai' => 0.4]]])
             ->assertRedirect('/master/menu/tambah')->assertSessionHasErrors('harga_jual');
-        $this->get('/master/menu/tambah')->assertSee('value="Menu Gagal"', false)->assertSee('jumlah\\u0022:0.4', false);
+        $this->get('/master/menu/tambah')->assertSee('value="Menu Gagal"', false)->assertSee('jumlah\u0022:0.4', false);
         $this->assertDatabaseMissing('menu', ['nama_menu' => 'Menu Gagal']);
 
         // Setelah simpan kembali ke daftar
@@ -358,9 +358,23 @@ class AlurUtamaTest extends TestCase
 
         $this->post('/master/bahan', $data)->assertSessionHas('pesan_sukses');
         $id = BahanBaku::where('nama_bahan_baku', $nama)->value('id_bahan_baku');
-        $this->put("/master/bahan/{$id}", ['stok' => 7] + $data)->assertSessionHas('pesan_sukses');
-        $this->get('/master/bahan')->assertOk()->assertSee($nama);
-        $this->assertEquals(7, BahanBaku::find($id)->stok);
+
+        $namaBaru = $nama . ' Edit';
+        $this->put("/master/bahan/{$id}", [
+            'nama_bahan_baku' => $namaBaru,
+            'stok_minimum' => 3,
+            'stok' => 7,
+            'harga_rata_rata' => 99999,
+            'satuan' => 'gram',
+        ])->assertSessionHas('pesan_sukses');
+
+        $this->get('/master/bahan')->assertOk()->assertSee($namaBaru);
+        $bahan = BahanBaku::findOrFail($id);
+        $this->assertSame($namaBaru, $bahan->nama_bahan_baku);
+        $this->assertEquals(3, $bahan->stok_minimum);
+        $this->assertEquals(5, $bahan->stok);
+        $this->assertEquals(10000, $bahan->harga_rata_rata);
+        $this->assertSame('kg', $bahan->satuan);
     }
 
     public function test_dashboard_owner_menampilkan_ringkasan_periode(): void
