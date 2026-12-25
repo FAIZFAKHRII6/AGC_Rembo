@@ -22,6 +22,37 @@ class BahanBaku extends Model
         return $this->hasMany(Resep::class, 'id_bahan_baku');
     }
 
+    public function konversiSatuan()
+    {
+        return $this->hasMany(KonversiSatuan::class, 'bahan_baku_id', 'id_bahan_baku');
+    }
+
+    public function isiKonversiBawaan(): void
+    {
+        $peta = [
+            'kg' => ['nama' => 'gram', 'faktor' => 0.001],
+            'liter' => ['nama' => 'ml', 'faktor' => 0.001],
+            'gram' => ['nama' => 'kg', 'faktor' => 1000],
+            'ml' => ['nama' => 'liter', 'faktor' => 1000],
+        ];
+
+        $satuan = strtolower(trim((string) $this->satuan));
+        if (! isset($peta[$satuan])) {
+            return;
+        }
+
+        $k = $peta[$satuan];
+        KonversiSatuan::firstOrCreate(
+            [
+                'bahan_baku_id' => $this->id_bahan_baku,
+                'nama_satuan' => $k['nama'],
+            ],
+            [
+                'faktor' => $k['faktor'],
+            ]
+        );
+    }
+
     public function scopeMenipis($query)
     {
         return $query->whereColumn('stok', '<', 'stok_minimum');
