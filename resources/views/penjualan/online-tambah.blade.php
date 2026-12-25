@@ -152,7 +152,7 @@
                 <div>
                     <label for="id_channel" class="text-[13px] font-bold text-ink">Channel Penjualan</label>
                     <select id="id_channel" name="id_channel" x-model.number="idChannel" @change="revisiKomisi()" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" required>
-                        <option value="">-- Pilih Menu --</option>
+                        <option value="">-- Pilih Channel --</option>
                         @foreach ($daftarChannel as $dc)
                             <option value="{{ $dc->id_channel }}" @selected((string) old('id_channel') === (string) $dc->id_channel)>{{ $dc->nama_channel }} ({{ $dc->persen_komisi }}%)</option>
                         @endforeach
@@ -204,7 +204,7 @@
                                 <tr :class="b.dariOcr ? 'bg-primary-50/40' : ''">
                                     <td class="px-4 py-2.5">
                                         <select :name="'items[' + idx + '][id_menu]'" x-model.number="b.id_menu" @change="updateHarga(idx)" required class="w-full h-9 px-2 rounded-btn border border-line text-[14px]">
-                                            <option value=""></option>
+                                            <option value="">-- Pilih Menu --</option>
                                             @foreach ($daftarMenu as $dm)
                                                 <option value="{{ $dm->id_menu }}" :selected="b.id_menu == {{ $dm->id_menu }}">{{ $dm->nama_menu }}</option>
                                             @endforeach

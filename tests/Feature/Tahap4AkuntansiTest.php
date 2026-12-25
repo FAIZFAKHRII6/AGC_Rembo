@@ -86,10 +86,13 @@ class Tahap4AkuntansiTest extends TestCase
 
         $tgl = today()->toDateString();
         $res = $this->get('/owner/laporan/jurnal?dari=' . $tgl . '&sampai=' . $tgl . '&cari=' . urlencode($nota->no_nota));
-        $res->assertOk();
-        $res->assertSee('Lihat rincian HPP');
-        $res->assertSee($bahan->nama_bahan_baku);
-        $res->assertSee('0,500');
+        $res->assertOk()->assertDontSee('Lihat rincian HPP');
+
+        $this->get("/owner/verifikasi/penjualan/{$nota->id_penjualan}")
+            ->assertOk()
+            ->assertSee('Pemakaian Bahan Baku (HPP)')
+            ->assertSee($bahan->nama_bahan_baku)
+            ->assertSee('0,500');
     }
 
     public function test_buku_besar_akun_lawan_penjualan_sesuai_aturan(): void
