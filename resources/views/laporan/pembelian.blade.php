@@ -8,7 +8,7 @@
         $dataNota = $daftar->mapWithKeys(fn ($p) => [$p->id_pembelian => [
             'no' => $p->no_nota, 'supplier' => $p->supplier->nama_supplier, 'tanggal' => $p->tanggal_pembelian->translatedFormat('d F Y'),
             'total' => rupiah($p->total_pembelian), 'jurnal' => route('laporan.jurnal', ['periode' => 'custom', 'dari' => $p->tanggal_pembelian->toDateString(), 'sampai' => $p->tanggal_pembelian->toDateString(), 'cari' => $p->no_nota]),
-            'item' => $p->detail->map(fn ($d) => ['bahan' => $d->bahanBaku->nama_bahan_baku, 'qty' => angka($d->qty, 2) . ' ' . $d->bahanBaku->satuan, 'subtotal' => rupiah($d->subtotal)])->all(),
+            'item' => $p->detail->map(fn ($d) => ['bahan' => $d->bahanBaku->nama_bahan_baku, 'qty' => angka($d->qty, 3) . ' ' . ($d->konversi?->nama_satuan ?? $d->bahanBaku?->satuan ?? ''), 'subtotal' => rupiah($d->subtotal)])->all(),
         ]]);
     @endphp
 
