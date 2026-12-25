@@ -79,6 +79,7 @@ class Pembelian extends Model
 
                 $pembelian->detail()->create([
                     'id_bahan_baku' => $it['id_bahan_baku'],
+                    'konversi_satuan_id' => $it['konversi_satuan_id'] ?? null,
                     'qty' => $qty,
                     'harga_beli' => $harga,
                     'subtotal' => $qty * $harga,
@@ -92,11 +93,15 @@ class Pembelian extends Model
     /** Tambah stok (moving average) dan buat jurnal Persediaan (D) / Kas (K) saat disetujui Owner. */
     public function posting(): void
     {
-        $this->load('detail');
+        $this->load('detail.konversi');
 
         foreach ($this->detail as $d) {
+            $faktor = (float) ($d->konversi->faktor ?? 1);
+            $stokMasuk = (float) $d->qty * $faktor;
+            $hargaDasar = (float) $d->harga_beli / $faktor;
+
             BahanBaku::lockForUpdate()->findOrFail($d->id_bahan_baku)
-                ->tambahStok((float) $d->qty, (float) $d->harga_beli);
+                ->tambahStok($stokMasuk, $hargaDasar);
         }
 
         JurnalPembelian::create([
@@ -116,11 +121,15 @@ class Pembelian extends Model
     /** Batalkan efek pembelian lama yang sudah terlanjur ter-posting: kurangi stok dan hapus jurnalnya. */
     public static function batalkanEfek(self $nota): void
     {
-        $nota->loadMissing('detail');
+        $nota->loadMissing('detail.konversi');
 
         foreach ($nota->detail as $d) {
+            $faktor = (float) ($d->konversi->faktor ?? 1);
+            $stokMasuk = (float) $d->qty * $faktor;
+            $hargaDasar = (float) $d->harga_beli / $faktor;
+
             BahanBaku::lockForUpdate()->findOrFail($d->id_bahan_baku)
-                ->kurangiStok((float) $d->qty, (float) $d->harga_beli);
+                ->kurangiStok($stokMasuk, $hargaDasar);
         }
 
         JurnalPembelian::where('id_pembelian', $nota->id_pembelian)->delete();
