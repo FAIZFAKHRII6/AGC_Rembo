@@ -48,6 +48,15 @@
                 <input id="nama_akun" name="nama_akun" value="{{ old('nama_akun', $akun?->nama_akun) }}" maxlength="100" required placeholder="Masukkan nama akun" class="w-full h-11 px-3 mt-1 rounded-btn border border-line text-[14px]">
             </div>
 
+            <div x-show="['Aset', 'Kewajiban', 'Ekuitas'].includes(kategori)" x-cloak>
+                <label for="saldo_awal" class="text-[13px] font-bold text-ink">Saldo Awal (Rp)</label>
+                <input id="saldo_awal" type="text" inputmode="decimal" data-uang autocomplete="off" name="saldo_awal"
+                       value="{{ old('saldo_awal', isset($akun) ? (float) $akun->saldo_awal : 0) }}"
+                       placeholder="0"
+                       class="w-full h-11 px-3 mt-1 rounded-btn border border-line text-[14px]">
+                <p class="mt-1.5 text-[12px] text-muted">Hanya diisi untuk akun neraca (Aset, Liabilitas, Ekuitas).</p>
+            </div>
+
             <div>
                 <p class="text-[13px] font-bold text-ink">Saldo Normal <span class="font-normal text-muted">· otomatis</span></p>
                 {{-- Hanya tampilan: saldo normal ditentukan sistem dari kategori, tidak dikirim dari form. --}}
