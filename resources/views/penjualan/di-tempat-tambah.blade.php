@@ -13,7 +13,7 @@
             <input type="hidden" name="tipe_channel" value="di_tempat">
             <input type="hidden" name="id_channel" value="{{ $channel->id_channel }}">
 
-            <div class="grid grid-cols-2 gap-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                     <label for="id_pelanggan" class="text-[13px] font-bold text-ink">Pelanggan (Opsional)</label>
                     <select id="id_pelanggan" name="id_pelanggan" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
@@ -36,9 +36,9 @@
             <div>
                 <div class="flex justify-between items-center mb-2">
                     <h4 class="text-[15px] font-bold text-ink">Daftar Menu Pesanan</h4>
-                    <button type="button" @click="tambahBaris()" class="text-[13px] font-bold text-primary-600 hover:underline">+ Tambah Penjualan</button>
+                    <button type="button" @click="tambahBaris()" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 text-[13px] font-bold text-primary-600 hover:underline">+ Tambah Penjualan</button>
                 </div>
-                <div class="border border-line rounded-card overflow-hidden">
+                <div class="border border-line rounded-card overflow-x-auto">
                     <table class="w-full text-left">
                         <thead class="bg-subtle text-[12px] font-bold text-muted uppercase">
                             <tr><th class="px-4 py-3">Menu</th><th class="px-4 py-3 w-32">Kuantitas</th><th class="px-4 py-3 w-40 text-right">Harga Satuan</th><th class="px-4 py-3 w-40 text-right">Subtotal</th><th class="px-4 py-3 w-16 text-center">Baris</th></tr>
@@ -61,7 +61,7 @@
                                     <td class="px-4 py-2.5 text-right font-medium" x-text="formatRupiah(b.harga_satuan)"></td>
                                     <td class="px-4 py-2.5 text-right font-bold" x-text="formatRupiah(b.qty * b.harga_satuan)"></td>
                                     <td class="px-4 py-2.5 text-center">
-                                        <button type="button" @click="kurangiBaris(idx)" class="text-muted hover:text-ink font-bold text-[18px] leading-none" aria-label="Kosongkan baris">&times;</button>
+                                        <button type="button" @click="kurangiBaris(idx)" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-muted hover:text-ink font-bold text-[18px] leading-none" aria-label="Kosongkan baris">&times;</button>
                                     </td>
                                 </tr>
                             </template>
@@ -71,7 +71,7 @@
             </div>
 
             <div class="flex justify-end pt-4 border-t border-line">
-                <div class="w-72 space-y-2">
+                <div class="w-full sm:w-72 space-y-2">
                     <div class="flex justify-between text-[14px] text-muted"><span>Subtotal:</span><span class="font-bold text-ink" x-text="formatRupiah(hitungSubtotal())"></span></div>
                     <div class="flex justify-between text-[18px] font-bold text-ink pt-2 border-t border-line"><span>Total Pembayaran:</span><span class="text-primary-600" x-text="formatRupiah(hitungTotalNet())"></span></div>
                     <p class="text-[11px] text-muted text-right">Nota final tanpa input uang diterima / kembalian (bukan POS).</p>
@@ -80,7 +80,7 @@
 
             <div class="flex justify-end gap-3 pt-4 border-t border-line">
                 <a href="{{ route('penjualan.di-tempat') }}" class="px-5 py-2.5 bg-subtle border border-line rounded-btn text-[14px] font-bold">Batal</a>
-                <button type="submit" class="px-6 py-2.5 bg-primary-600 text-white rounded-btn text-[14px] font-bold hover:bg-primary-500">
+                <button type="submit" :disabled="sedangSimpan" class="px-6 py-2.5 bg-primary-600 text-white rounded-btn text-[14px] font-bold hover:bg-primary-500 disabled:opacity-50" x-text="sedangSimpan ? 'Menyimpan...' : 'Simpan Transaksi & Jurnal Otomatis'">
                     Simpan Transaksi &amp; Jurnal Otomatis
                 </button>
             </div>
@@ -114,6 +114,7 @@
                     ? itemAwal.map(i => barisBaru(i.id_menu, i.harga_satuan, i.qty))
                     : [barisBaru(awal ? awal.id_menu : '', awal ? awal.harga_jual : 0)],
                 menus,
+                sedangSimpan: false,
 
                 tambahBaris() { this.items.push(barisBaru()); },
                 // Baris terakhir tidak dibuang, hanya dikosongkan, supaya form selalu punya satu baris.
@@ -124,7 +125,16 @@
                 },
                 itemValid() { return this.items.every(i => i.id_menu && i.qty >= 1); },
                 sebelumKirim(e) {
-                    if (!this.itemValid()) { e.preventDefault(); alert('Lengkapi menu dan jumlah pada setiap baris dulu.'); }
+                    if (!this.itemValid()) {
+                        e.preventDefault();
+                        alert('Lengkapi menu dan jumlah pada setiap baris dulu.');
+                        return;
+                    }
+                    if (this.sedangSimpan) {
+                        e.preventDefault();
+                        return;
+                    }
+                    this.sedangSimpan = true;
                 },
                 hitungSubtotal() { return this.items.reduce((t, i) => t + (i.qty * i.harga_satuan), 0); },
                 hitungTotalNet() { return this.hitungSubtotal(); },
