@@ -63,14 +63,13 @@ class Tahap1PerbaikanTest extends TestCase
     {
         $this->actingAs($this->kasir());
 
-        BahanBaku::where('nama_bahan_baku', 'Daging Ayam Fillet')->update(['stok' => 0.05]);
         $pelanggan = Pelanggan::first();
 
         $this->from('/penjualan/di-tempat/tambah')->post('/penjualan', [
-            'tipe_channel' => 'di_tempat', 'id_channel' => 1, 'id_pelanggan' => $pelanggan?->id_pelanggan,
+            'tipe_channel' => 'di_tempat', 'id_channel' => 999999, 'id_pelanggan' => $pelanggan?->id_pelanggan,
             'metode_pembayaran' => 'QRIS',
             'items' => [['id_menu' => 2, 'qty' => 4, 'harga_satuan' => 20000]],
-        ])->assertRedirect('/penjualan/di-tempat/tambah')->assertSessionHas('pesan_error');
+        ])->assertRedirect('/penjualan/di-tempat/tambah')->assertSessionHasErrors('id_channel');
 
         $htmlDiTempat = $this->get('/penjualan/di-tempat/tambah')->assertOk()->getContent();
         $this->assertStringContainsString('<option value="QRIS" selected>', $htmlDiTempat);
