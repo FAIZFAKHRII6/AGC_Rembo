@@ -5,20 +5,32 @@
 @section('content')
     @php
         $bahanAwal = $daftarBahan->first();
+        $dataBahan = $daftarBahan->map(fn ($b) => [
+            'id' => $b->id_bahan_baku,
+            'nama' => $b->nama_bahan_baku,
+            'satuan' => $b->satuan,
+            'konversi' => $b->konversiSatuan->map(fn ($k) => [
+                'id' => $k->id,
+                'nama' => $k->nama_satuan,
+                'faktor' => (float) $k->faktor,
+            ])->values(),
+        ])->values();
         $oldItems = old('items');
         $itemAwal = is_array($oldItems) && count($oldItems)
             ? collect($oldItems)->map(fn ($it) => [
                 'id_bahan_baku' => $it['id_bahan_baku'] ?? '',
+                'konversi_id' => $it['konversi_satuan_id'] ?? '',
                 'qty' => (float) ($it['qty'] ?? 1),
                 'harga_beli' => (float) ($it['harga_beli'] ?? 0),
             ])->values()
             : collect([[
                 'id_bahan_baku' => $bahanAwal->id_bahan_baku ?? '',
+                'konversi_id' => '',
                 'qty' => 1,
                 'harga_beli' => (float) ($bahanAwal->harga_rata_rata ?? 0),
             ]]);
     @endphp
-    <div x-data='{ items: @json($itemAwal) }' class="bg-surface border border-line rounded-card p-6">
+    <div x-data="formPembelian(@js(['bahan' => $dataBahan, 'items' => $itemAwal, 'bahanAwalId' => $bahanAwal->id_bahan_baku ?? '']))" class="bg-surface border border-line rounded-card p-6">
         <form action="{{ route('pembelian.store') }}" method="POST" class="space-y-6">
             @csrf
             <div class="grid grid-cols-3 gap-5">
@@ -44,24 +56,37 @@
             <div>
                 <div class="flex justify-between items-center mb-2">
                     <h4 class="text-[15px] font-bold text-ink">Bahan Baku Dibeli</h4>
-                    <button type="button" @click="items.push({ id_bahan_baku: {{ $bahanAwal->id_bahan_baku ?? "''" }}, qty: 1, harga_beli: 0 })" class="text-[13px] font-bold text-primary-600">+ Tambah Baris</button>
+                    <button type="button" @click="tambahBaris()" class="text-[13px] font-bold text-primary-600">+ Tambah Baris</button>
                 </div>
                 <table class="w-full text-left border border-line rounded-card overflow-hidden">
                     <thead class="bg-subtle text-[12px] font-bold text-muted uppercase">
-                        <tr><th class="px-4 py-3">Bahan Baku</th><th class="px-4 py-3 w-32">Kuantitas</th><th class="px-4 py-3 w-40 text-right">Harga Beli</th><th class="px-4 py-3 w-40 text-right">Subtotal</th><th class="px-4 py-3 w-16 text-center">Baris</th></tr>
+                        <tr><th class="px-4 py-3">Bahan Baku</th><th class="px-4 py-3 w-32">Kuantitas</th><th class="px-4 py-3 w-28">Satuan</th><th class="px-4 py-3 w-40 text-right">Harga Beli</th><th class="px-4 py-3 w-40 text-right">Subtotal</th><th class="px-4 py-3 w-16 text-center">Baris</th></tr>
                     </thead>
                     <tbody class="divide-y divide-line text-[14px]">
                         <template x-for="(b, idx) in items" :key="idx">
                             <tr>
                                 <td class="px-4 py-2">
-                                    <select :name="'items[' + idx + '][id_bahan_baku]'" x-model.number="b.id_bahan_baku" class="w-full h-9 rounded-btn border border-line text-[14px]" required>
+                                    <select :name="'items[' + idx + '][id_bahan_baku]'" x-model.number="b.id_bahan_baku" @change="b.konversi_id = ''" class="w-full h-9 rounded-btn border border-line text-[14px]" required>
                                         <option value=""></option>
                                         @foreach ($daftarBahan as $bb)
                                             <option value="{{ $bb->id_bahan_baku }}" :selected="b.id_bahan_baku == {{ $bb->id_bahan_baku }}">{{ $bb->nama_bahan_baku }} ({{ $bb->satuan }})</option>
                                         @endforeach
                                     </select>
                                 </td>
-                                <td class="px-4 py-2"><input type="number" step="1" :name="'items[' + idx + '][qty]'" x-model.number="b.qty" min="1" required class="w-full h-9 text-center rounded-btn border border-line text-[14px]"></td>
+                                <td class="px-4 py-2"><input type="number" step="0.001" :name="'items[' + idx + '][qty]'" x-model.number="b.qty" min="0.001" required class="w-full h-9 text-center rounded-btn border border-line text-[14px]"></td>
+                                <td class="px-4 py-2">
+                                    <input type="hidden" :name="'items[' + idx + '][konversi_satuan_id]'" :value="b.konversi_id">
+                                    <template x-if="opsiSatuan(b).length > 1">
+                                        <select x-model="b.konversi_id" class="w-full h-9 rounded-btn border border-line text-[14px]">
+                                            <template x-for="o in opsiSatuan(b)" :key="String(o.id)">
+                                                <option :value="o.id" :selected="String(b.konversi_id) === String(o.id)" x-text="o.nama"></option>
+                                            </template>
+                                        </select>
+                                    </template>
+                                    <template x-if="opsiSatuan(b).length <= 1">
+                                        <span class="text-muted text-[14px]" x-text="satuanTeks(b)"></span>
+                                    </template>
+                                </td>
                                 <td class="px-4 py-2"><input type="text" inputmode="decimal" data-uang autocomplete="off" :name="'items[' + idx + '][harga_beli]'" x-model="b.harga_beli" required class="w-full h-9 text-right rounded-btn border border-line text-[14px]"></td>
                                 <td class="px-4 py-2 text-right font-bold" x-text="'Rp ' + ((Number(b.qty) || 0) * (Number(b.harga_beli) || 0)).toLocaleString('id-ID')"></td>
                                 <td class="px-4 py-2 text-center"><button type="button" @click="if (items.length > 1) items.splice(idx, 1)" class="text-danger-700" aria-label="Hapus baris">&times;</button></td>
@@ -78,3 +103,29 @@
         </form>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        function formPembelian(awal) {
+            return {
+                bahan: awal.bahan,
+                items: awal.items,
+                tambahBaris() {
+                    this.items.push({ id_bahan_baku: awal.bahanAwalId, konversi_id: '', qty: 1, harga_beli: 0 });
+                },
+                cariBahan(b) {
+                    return this.bahan.find(x => x.id == b.id_bahan_baku);
+                },
+                opsiSatuan(b) {
+                    const bb = this.cariBahan(b);
+                    if (!bb) return [];
+                    return [{ id: '', nama: bb.satuan, faktor: 1 }, ...(bb.konversi || [])];
+                },
+                satuanTeks(b) {
+                    const bb = this.cariBahan(b);
+                    return bb ? bb.satuan : '–';
+                }
+            };
+        }
+    </script>
+@endpush
