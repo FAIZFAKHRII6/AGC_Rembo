@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BahanBaku;
 use App\Models\JurnalPenjualan;
+use App\Models\Pembelian;
 use App\Models\Penjualan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -85,6 +86,7 @@ class AlurUtamaTest extends TestCase
         ])->assertRedirect(route('penjualan.di-tempat'))->assertSessionHas('pesan_sukses');
 
         $p = Penjualan::latest('id_penjualan')->first();
+        $this->actingAs(User::where('role', 'owner')->firstOrFail())->post("/owner/verifikasi/penjualan/{$p->id_penjualan}/setujui")->assertSessionHas('pesan_sukses');
         $this->assertEquals(40000, $p->total_penjualan);
         $this->assertEquals(0, $p->diskon);
         $this->assertEqualsWithDelta(49.6, $ayam->fresh()->stok, 0.0001);
@@ -111,9 +113,18 @@ class AlurUtamaTest extends TestCase
         $this->actingAs($this->kasir())->from('/penjualan/di-tempat/tambah')->post('/penjualan', [
             'tipe_channel' => 'di_tempat', 'id_channel' => 1, 'metode_pembayaran' => 'Tunai',
             'items' => [['id_menu' => 2, 'qty' => 1]],
-        ])->assertRedirect('/penjualan/di-tempat/tambah')->assertSessionHas('pesan_error');
+        ])->assertRedirect(route('penjualan.di-tempat'))->assertSessionHas('pesan_sukses');
 
-        $this->assertSame($jumlahAwal, Penjualan::count());
+        $this->assertSame($jumlahAwal + 1, Penjualan::count());
+        $p = Penjualan::latest('id_penjualan')->firstOrFail();
+        $this->assertSame('menunggu', $p->status);
+
+        $this->actingAs($this->owner())
+            ->post("/owner/verifikasi/penjualan/{$p->id_penjualan}/setujui")
+            ->assertSessionHas('pesan_error');
+
+        $this->assertSame('menunggu', $p->fresh()->status);
+        $this->assertSame(0, JurnalPenjualan::where('id_penjualan', $p->id_penjualan)->count());
     }
 
     public function test_penjualan_online_mencatat_komisi(): void
@@ -140,6 +151,9 @@ class AlurUtamaTest extends TestCase
             'id_supplier' => 1, 'no_nota' => 'UJI-' . uniqid(), 'tanggal_pembelian' => today()->toDateString(),
             'items' => [['id_bahan_baku' => $bawang->id_bahan_baku, 'qty' => 2, 'harga_beli' => 40000]],
         ])->assertRedirect(route('pembelian.index'));
+
+        $beli = Pembelian::latest('id_pembelian')->firstOrFail();
+        $this->actingAs(User::where('role', 'owner')->firstOrFail())->post("/owner/verifikasi/pembelian/{$beli->id_pembelian}/setujui")->assertSessionHas('pesan_sukses');
 
         $this->assertEqualsWithDelta($stokAwal + 2, $bawang->fresh()->stok, 0.0001);
     }
