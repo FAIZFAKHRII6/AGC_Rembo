@@ -225,8 +225,14 @@ class LaporanController extends Controller
                 $saldo += $akun->saldo_normal === 'Debit' ? $r->debit - $r->kredit : $r->kredit - $r->debit;
                 $r->saldo = $saldo;
                 $grup = $perTransaksi->get($r->sumber . '|' . $r->no_ref, collect());
-                $lawan = $grup->filter(fn ($x) => $r->debit > 0 ? $x->kredit > 0 : $x->debit > 0)
-                    ->pluck('nama_akun')->unique()->implode(', ');
+                if (strtolower((string) $r->sumber) === 'penjualan' && $r->kode_akun === '5101') {
+                    $lawan = $grup->where('kode_akun', '1301')->pluck('nama_akun')->unique()->implode(', ');
+                } elseif (strtolower((string) $r->sumber) === 'penjualan' && in_array($r->kode_akun, ['1101', '1102', '1103', '6101'], true)) {
+                    $lawan = $grup->where('kode_akun', '4101')->pluck('nama_akun')->unique()->implode(', ');
+                } else {
+                    $lawan = $grup->filter(fn ($x) => $r->debit > 0 ? $x->kredit > 0 : $x->debit > 0)
+                        ->pluck('nama_akun')->unique()->implode(', ');
+                }
                 $r->lawan_akun = $lawan !== '' ? $lawan : $r->ket;
 
                 return $r;
