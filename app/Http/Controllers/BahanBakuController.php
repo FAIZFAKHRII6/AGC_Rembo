@@ -63,14 +63,19 @@ class BahanBakuController extends Controller
 
     public function store(Request $request)
     {
-        BahanBaku::create($request->validate($this->aturan()));
+        $bahan = BahanBaku::create($request->validate($this->aturan()));
+        $bahan->isiKonversiBawaan();
 
         return redirect()->route('master.bahan')->with('pesan_sukses', 'Bahan baku berhasil ditambahkan.');
     }
 
     public function update(Request $request, BahanBaku $bahanBaku)
     {
-        $bahanBaku->update($request->validate($this->aturan($bahanBaku)));
+        $data = $request->validate([
+            'nama_bahan_baku' => ['required', 'string', 'max:100', Rule::unique('bahan_baku', 'nama_bahan_baku')->ignore($bahanBaku->id_bahan_baku, 'id_bahan_baku')],
+            'stok_minimum' => ['required', 'numeric', 'min:0'],
+        ]);
+        $bahanBaku->update($data);
 
         return redirect()->route('master.bahan')->with('pesan_sukses', 'Bahan baku berhasil diperbarui.');
     }
