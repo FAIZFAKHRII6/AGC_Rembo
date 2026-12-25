@@ -5,15 +5,31 @@
 @section('content')
     @php
         $dataBahan = $daftarBahan->map(fn ($b) => [
-            'id' => $b->id_bahan_baku, 'nama' => $b->nama_bahan_baku, 'satuan' => $b->satuan, 'harga' => (float) $b->harga_rata_rata,
+            'id' => $b->id_bahan_baku,
+            'nama' => $b->nama_bahan_baku,
+            'satuan' => $b->satuan,
+            'harga' => (float) $b->harga_rata_rata,
+            'konversi' => $b->konversiSatuan->map(fn ($k) => [
+                'id' => $k->id,
+                'nama' => $k->nama_satuan,
+                'faktor' => (float) $k->faktor,
+            ])->values(),
         ])->values();
 
         // Isi awal baris resep: input lama (bila validasi gagal) → resep tersimpan → satu baris kosong
         $barisResep = old('resep')
-            ? collect(old('resep'))->values()->map(fn ($r) => ['id' => $r['id_bahan_baku'] ?? '', 'jumlah' => $r['jumlah_pakai'] ?? 1])->all()
+            ? collect(old('resep'))->values()->map(fn ($r) => [
+                'id' => $r['id_bahan_baku'] ?? '',
+                'jumlah' => $r['jumlah_pakai'] ?? 1,
+                'konversi_id' => $r['konversi_satuan_id'] ?? '',
+            ])->all()
             : ($menuEdit && $menuEdit->resep->isNotEmpty()
-                ? $menuEdit->resep->map(fn ($r) => ['id' => $r->id_bahan_baku, 'jumlah' => (float) $r->jumlah_pakai])->all()
-                : [['id' => '', 'jumlah' => 1]]);
+                ? $menuEdit->resep->map(fn ($r) => [
+                    'id' => $r->id_bahan_baku,
+                    'jumlah' => (float) ($r->jumlah_input ?? $r->jumlah_pakai),
+                    'konversi_id' => $r->konversi_satuan_id ?? '',
+                ])->all()
+                : [['id' => '', 'jumlah' => 1, 'konversi_id' => '']]);
     @endphp
 
     <div x-data="formMenuResep(@js(['bahan' => $dataBahan, 'baris' => $barisResep, 'harga' => (float) old('harga_jual', $menuEdit->harga_jual ?? 0)]))" class="bg-surface border border-line rounded-card p-6">
@@ -66,22 +82,23 @@
                         <template x-for="(r, idx) in baris" :key="r.key">
                             <tr>
                                 <td class="px-4 py-2">
-                                    <select :name="'resep[' + idx + '][id_bahan_baku]'" x-model.number="r.id" class="w-full h-9 rounded-btn border border-line text-[14px]">
+                                    <select :name="'resep[' + idx + '][id_bahan_baku]'" x-model.number="r.id" @change="r.konversi_id = ''" class="w-full h-9 rounded-btn border border-line text-[14px]">
                                         <option value="">-- Pilih Bahan Baku --</option>
                                         <template x-for="b in bahan" :key="b.id"><option :value="b.id" x-text="b.nama" :selected="b.id == r.id"></option></template>
                                     </select>
                                 </td>
-                                <td class="px-4 py-2"><input type="number" step="0.001" min="0.001" x-model.number="r.jumlah" class="w-full h-9 text-center rounded-btn border border-line text-[14px]"><input type="hidden" :name="'resep[' + idx + '][jumlah_pakai]'" :value="jumlahDasar(r)"></td>
+                                <td class="px-4 py-2"><input type="number" step="0.001" min="0.001" :name="'resep[' + idx + '][jumlah_pakai]'" x-model.number="r.jumlah" class="w-full h-9 text-center rounded-btn border border-line text-[14px]"></td>
                                 <td class="px-4 py-2">
+                                    <input type="hidden" :name="'resep[' + idx + '][konversi_satuan_id]'" :value="r.konversi_id">
                                     <template x-if="opsiSatuan(r).length > 1">
-                                        <select x-model="r.satuan" class="w-full h-9 px-2 rounded-btn border border-line text-[14px]">
-                                            <template x-for="opt in opsiSatuan(r)" :key="opt.nama">
-                                                <option :value="opt.nama" x-text="opt.nama" :selected="opt.nama === (r.satuan || satuan(r))"></option>
+                                        <select x-model="r.konversi_id" class="w-full h-9 px-2 rounded-btn border border-line text-[14px]">
+                                            <template x-for="opt in opsiSatuan(r)" :key="String(opt.id)">
+                                                <option :value="opt.id" x-text="opt.nama" :selected="String(opt.id) === String(r.konversi_id ?? '')"></option>
                                             </template>
                                         </select>
                                     </template>
                                     <template x-if="opsiSatuan(r).length <= 1">
-                                        <span class="text-muted" x-text="satuan(r)"></span>
+                                        <span class="text-muted" x-text="satuanDasar(r)"></span>
                                     </template>
                                 </td>
                                 <td class="px-4 py-2 text-right font-bold" x-text="rupiah(biaya(r))"></td>
@@ -110,7 +127,7 @@
     <script>
         function formMenuResep(awal) {
             let kunci = 0;
-            const baru = (r = { id: '', jumlah: 1, satuan: '' }) => ({ key: ++kunci, id: r.id, jumlah: r.jumlah, satuan: r.satuan || '' });
+            const baru = (r = { id: '', jumlah: 1, konversi_id: '' }) => ({ key: ++kunci, id: r.id, jumlah: r.jumlah, konversi_id: r.konversi_id ?? '' });
 
             return {
                 bahan: awal.bahan,
@@ -121,22 +138,16 @@
                 // Baris terakhir dikosongkan (bukan dibuang) agar form selalu punya satu baris.
                 kurangiBaris(idx) { this.baris.length > 1 ? this.baris.splice(idx, 1) : Object.assign(this.baris[0], baru()); },
                 cari(r) { return this.bahan.find(b => b.id == r.id); },
-                satuan(r) { const b = this.cari(r); return b ? b.satuan : '–'; },
+                satuanDasar(r) { const b = this.cari(r); return b ? b.satuan : '–'; },
                 opsiSatuan(r) {
                     const b = this.cari(r);
-                    if (!b) return [{ nama: '–', faktor: 1 }];
-                    const s = (b.satuan || '').toLowerCase();
-                    if (s === 'kg') return [{ nama: 'kg', faktor: 1 }, { nama: 'gram', faktor: 0.001 }];
-                    if (s === 'liter' || s === 'l') return [{ nama: b.satuan, faktor: 1 }, { nama: 'ml', faktor: 0.001 }];
-                    return [{ nama: b.satuan, faktor: 1 }];
+                    if (!b) return [];
+                    return [{ id: '', nama: b.satuan, faktor: 1 }, ...(b.konversi || [])];
                 },
                 faktor(r) {
                     const opsi = this.opsiSatuan(r);
-                    const pilih = opsi.find(o => o.nama === r.satuan) || opsi[0];
+                    const pilih = opsi.find(o => String(o.id) === String(r.konversi_id ?? '')) || opsi[0];
                     return pilih ? pilih.faktor : 1;
-                },
-                jumlahDasar(r) {
-                    return Math.round(((Number(r.jumlah) || 0) * this.faktor(r)) * 1000000) / 1000000;
                 },
                 biaya(r) { const b = this.cari(r); return b ? (Number(r.jumlah) || 0) * this.faktor(r) * b.harga : 0; },
                 hpp() { return this.baris.reduce((t, r) => t + this.biaya(r), 0); },
