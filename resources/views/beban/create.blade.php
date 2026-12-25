@@ -4,11 +4,11 @@
 
 @section('content')
     <div class="bg-surface border border-line rounded-card p-6">
-        <form action="{{ route('beban.store') }}" method="POST" class="space-y-6">
+        <form action="{{ route('beban.store') }}" method="POST" x-data="{ sedangSimpan: false }" @submit="if (sedangSimpan) { $event.preventDefault(); } else { sedangSimpan = true; }" class="space-y-6">
             @csrf
             <p class="text-[13px] text-muted">Pengeluaran kas non-bahan baku otomatis dijurnal: akun beban (debit) dan Kas (kredit).</p>
 
-            <div class="grid grid-cols-3 gap-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div>
                     <label for="tanggal_beban" class="text-[13px] font-bold text-ink">Tanggal</label>
                     <input id="tanggal_beban" type="date" name="tanggal_beban" value="{{ old('tanggal_beban', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]">
@@ -35,7 +35,7 @@
 
             <div class="flex justify-end gap-3 pt-4 border-t border-line">
                 <a href="{{ route('beban.index') }}" class="px-5 py-2.5 bg-subtle border border-line rounded-btn text-[14px] font-bold">Batal</a>
-                <button type="submit" class="px-6 py-2.5 bg-primary-600 text-white rounded-btn text-[14px] font-bold hover:bg-primary-500">Simpan Beban &amp; Jurnal</button>
+                <button type="submit" :disabled="sedangSimpan" class="px-6 py-2.5 bg-primary-600 text-white rounded-btn text-[14px] font-bold hover:bg-primary-500 disabled:opacity-50" x-text="sedangSimpan ? 'Menyimpan...' : 'Simpan Beban & Jurnal'">Simpan Beban &amp; Jurnal</button>
             </div>
         </form>
     </div>
