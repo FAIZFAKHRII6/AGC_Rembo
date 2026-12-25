@@ -37,7 +37,7 @@
                     @forelse ($pembelian as $d)
                         <a href="{{ route('pembelian.show', $d->id_pembelian) }}" class="px-5 py-2.5 flex justify-between hover:bg-page/50">
                             <span class="text-ink">{{ $d->no_nota }} <span class="text-muted">· {{ \Carbon\Carbon::parse($d->tanggal_pembelian)->translatedFormat('d M Y') }}</span></span>
-                            <span class="text-muted">{{ angka($d->qty, 3) }} {{ $bahan->satuan }} @ {{ rupiah($d->harga_beli) }}</span>
+                            <span class="text-muted">{{ angka($d->qty, 3) }} {{ $d->nama_satuan ?? $bahan->satuan }} @ {{ rupiah($d->harga_beli) }}</span>
                         </a>
                     @empty
                         <p class="px-5 py-6 text-center text-muted">Belum pernah dibeli.</p>

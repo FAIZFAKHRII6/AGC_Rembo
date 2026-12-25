@@ -104,7 +104,6 @@
     <script>
         function penjualanDiTempat() {
             const menus = @json($daftarMenu);
-            const awal = menus[0];
             let kunci = 0;
             const itemAwal = @json($itemAwal);
             const barisBaru = (id_menu = '', harga = 0, qty = 1) => ({ key: ++kunci, id_menu, qty, harga_satuan: Number(harga) || 0 });
@@ -112,7 +111,7 @@
             return {
                 items: itemAwal.length
                     ? itemAwal.map(i => barisBaru(i.id_menu, i.harga_satuan, i.qty))
-                    : [barisBaru(awal ? awal.id_menu : '', awal ? awal.harga_jual : 0)],
+                    : [barisBaru()],
                 menus,
                 sedangSimpan: false,
 

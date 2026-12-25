@@ -50,9 +50,10 @@ class BahanBakuController extends Controller
             'bahan' => $bahanBaku->load('resep.menu'),
             'pembelian' => \Illuminate\Support\Facades\DB::table('detail_pembelian as d')
                 ->join('pembelian as p', 'd.id_pembelian', '=', 'p.id_pembelian')
+                ->leftJoin('konversi_satuan as k', 'd.konversi_satuan_id', '=', 'k.id')
                 ->where('d.id_bahan_baku', $bahanBaku->id_bahan_baku)
                 ->orderByDesc('p.tanggal_pembelian')->orderByDesc('p.id_pembelian')->limit(8)
-                ->select('p.id_pembelian', 'p.no_nota', 'p.tanggal_pembelian', 'd.qty', 'd.harga_beli')->get(),
+                ->select('p.id_pembelian', 'p.no_nota', 'p.tanggal_pembelian', 'd.qty', 'd.harga_beli', 'k.nama_satuan')->get(),
         ]);
     }
 

@@ -229,6 +229,10 @@ class LaporanController extends Controller
                     $lawan = $grup->where('kode_akun', '1301')->pluck('nama_akun')->unique()->implode(', ');
                 } elseif (strtolower((string) $r->sumber) === 'penjualan' && in_array($r->kode_akun, ['1101', '1102', '1103', '6101'], true)) {
                     $lawan = $grup->where('kode_akun', '4101')->pluck('nama_akun')->unique()->implode(', ');
+                } elseif (strtolower((string) $r->sumber) === 'penjualan' && $r->kode_akun === '1301') {
+                    $lawan = $grup->where('kode_akun', '5101')->pluck('nama_akun')->unique()->implode(', ');
+                } elseif (strtolower((string) $r->sumber) === 'penjualan' && $r->kode_akun === '4101') {
+                    $lawan = $grup->whereIn('kode_akun', ['1101', '1102', '1103', '6101'])->pluck('nama_akun')->unique()->implode(', ');
                 } else {
                     $lawan = $grup->filter(fn ($x) => $r->debit > 0 ? $x->kredit > 0 : $x->debit > 0)
                         ->pluck('nama_akun')->unique()->implode(', ');

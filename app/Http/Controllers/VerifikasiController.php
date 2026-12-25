@@ -81,7 +81,7 @@ class VerifikasiController extends Controller
     public function show(string $jenis, int $id)
     {
         $transaksi = match ($jenis) {
-            'pembelian' => Pembelian::with(['supplier', 'user', 'verifikator', 'detail.bahanBaku', 'jurnal.akun'])->findOrFail($id),
+            'pembelian' => Pembelian::with(['supplier', 'user', 'verifikator', 'detail.bahanBaku', 'detail.konversi', 'jurnal.akun'])->findOrFail($id),
             'penjualan' => Penjualan::with(['channel', 'pelanggan', 'user', 'verifikator', 'detail.menu', 'pemakaian.bahanBaku', 'jurnal.akun'])->findOrFail($id),
             'beban' => Beban::with(['user', 'verifikator', 'akun', 'jurnalDebit.akun', 'jurnal.akun'])->findOrFail($id),
             default => abort(404),

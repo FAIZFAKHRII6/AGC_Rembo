@@ -11,4 +11,8 @@ class JurnalPenjualan extends Model
     protected $table = 'jurnal_umum_penjualan';
 
     protected $fillable = ['id_penjualan', 'kode_akun', 'debit', 'kredit'];
+    public function akun()
+    {
+        return $this->belongsTo(Coa::class, 'kode_akun', 'kode_akun');
+    }
 }

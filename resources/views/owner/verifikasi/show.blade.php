@@ -123,7 +123,7 @@
                         @foreach ($transaksi->detail as $d)
                             <tr>
                                 <td class="px-5 py-2.5 font-medium text-ink">{{ $d->bahanBaku->nama_bahan_baku ?? '-' }}</td>
-                                <td class="px-5 py-2.5 text-right">{{ angka($d->qty, 3) }} {{ $d->bahanBaku->satuan ?? '' }}</td>
+                                <td class="px-5 py-2.5 text-right">{{ angka($d->qty, 3) }} {{ $d->konversi?->nama_satuan ?? $d->bahanBaku?->satuan ?? '' }}</td>
                                 <td class="px-5 py-2.5 text-right">{{ rupiah($d->harga_beli) }}</td>
                                 <td class="px-5 py-2.5 text-right font-bold">{{ rupiah($d->subtotal) }}</td>
                             </tr>

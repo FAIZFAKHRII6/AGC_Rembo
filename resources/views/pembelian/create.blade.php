@@ -4,7 +4,6 @@
 
 @section('content')
     @php
-        $bahanAwal = $daftarBahan->first();
         $dataBahan = $daftarBahan->map(fn ($b) => [
             'id' => $b->id_bahan_baku,
             'nama' => $b->nama_bahan_baku,
@@ -24,13 +23,13 @@
                 'harga_beli' => (float) ($it['harga_beli'] ?? 0),
             ])->values()
             : collect([[
-                'id_bahan_baku' => $bahanAwal->id_bahan_baku ?? '',
+                'id_bahan_baku' => '',
                 'konversi_id' => '',
                 'qty' => 1,
-                'harga_beli' => (float) ($bahanAwal->harga_rata_rata ?? 0),
+                'harga_beli' => '',
             ]]);
     @endphp
-    <div x-data="formPembelian(@js(['bahan' => $dataBahan, 'items' => $itemAwal, 'bahanAwalId' => $bahanAwal->id_bahan_baku ?? '']))" class="bg-surface border border-line rounded-card p-6">
+    <div x-data="formPembelian(@js(['bahan' => $dataBahan, 'items' => $itemAwal]))" class="bg-surface border border-line rounded-card p-6">
         <form action="{{ route('pembelian.store') }}" method="POST" x-data="{ sedangSimpan: false }" @submit="if (sedangSimpan) { $event.preventDefault(); } else { sedangSimpan = true; }" class="space-y-6">
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -67,8 +66,8 @@
                             <template x-for="(b, idx) in items" :key="idx">
                                 <tr>
                                     <td class="px-4 py-2">
-                                        <select :name="'items[' + idx + '][id_bahan_baku]'" x-model.number="b.id_bahan_baku" @change="b.konversi_id = ''" class="w-full h-9 rounded-btn border border-line text-[14px]" required>
-                                            <option value=""></option>
+                                        <select :name="'items[' + idx + '][id_bahan_baku]'" x-model.number="b.id_bahan_baku" @change="b.konversi_id = ''; b.harga_beli = ''" class="w-full h-9 rounded-btn border border-line text-[14px]" required>
+                                            <option value="">-- Pilih Bahan --</option>
                                             @foreach ($daftarBahan as $bb)
                                                 <option value="{{ $bb->id_bahan_baku }}" :selected="b.id_bahan_baku == {{ $bb->id_bahan_baku }}">{{ $bb->nama_bahan_baku }} ({{ $bb->satuan }})</option>
                                             @endforeach
@@ -113,7 +112,7 @@
                 bahan: awal.bahan,
                 items: awal.items,
                 tambahBaris() {
-                    this.items.push({ id_bahan_baku: awal.bahanAwalId, konversi_id: '', qty: 1, harga_beli: 0 });
+                    this.items.push({ id_bahan_baku: '', konversi_id: '', qty: 1, harga_beli: '' });
                 },
                 cariBahan(b) {
                     return this.bahan.find(x => x.id == b.id_bahan_baku);

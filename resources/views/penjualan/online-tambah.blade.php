@@ -152,7 +152,7 @@
                 <div>
                     <label for="id_channel" class="text-[13px] font-bold text-ink">Channel Penjualan</label>
                     <select id="id_channel" name="id_channel" x-model.number="idChannel" @change="revisiKomisi()" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" required>
-                        <option value=""></option>
+                        <option value="">-- Pilih Menu --</option>
                         @foreach ($daftarChannel as $dc)
                             <option value="{{ $dc->id_channel }}" @selected((string) old('id_channel') === (string) $dc->id_channel)>{{ $dc->nama_channel }} ({{ $dc->persen_komisi }}%)</option>
                         @endforeach
@@ -260,7 +260,6 @@
         function penjualanOnline() {
             const menus = @json($daftarMenu);
             const channels = @json($daftarChannel);
-            const menuAwal = menus[0] || { id_menu: '', harga_jual: 0 };
             const segarkanIkon = () => { if (window.lucide) setTimeout(() => window.lucide.createIcons(), 50); };
             const awalOld = @json($awalOld);
             let kunci = 0;
@@ -276,7 +275,7 @@
                 selisih: 0,
                 items: awalOld && awalOld.items.length
                     ? awalOld.items.map(i => barisBaru(i.id_menu, i.qty, i.harga_satuan))
-                    : [barisBaru(menuAwal.id_menu, 1, Number(menuAwal.harga_jual))],
+                    : [barisBaru('', 1, '')],
                 menus,
 
                 // --- pemindai ---
@@ -388,7 +387,7 @@
                 },
 
                 tambahBaris() {
-                    this.items.push(barisBaru(menuAwal.id_menu, 1, Number(menuAwal.harga_jual)));
+                    this.items.push(barisBaru('', 1, ''));
                     this.revisiKomisi();
                 },
                 hapusBaris(idx) { if (this.items.length > 1) { this.items.splice(idx, 1); this.revisiKomisi(); } },
