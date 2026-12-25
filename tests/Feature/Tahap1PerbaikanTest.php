@@ -112,7 +112,7 @@ class Tahap1PerbaikanTest extends TestCase
 
         $htmlBeli = $this->get('/pembelian/create')->assertOk()->getContent();
         $this->assertStringContainsString('value="' . $notaBeli . '"', $htmlBeli);
-        $this->assertStringContainsString('"qty":7', $htmlBeli);
+        $this->assertStringContainsString('\u0022qty\u0022:7', $htmlBeli);
     }
 
     public function test_halaman_verifikasi_owner_dan_detail_semua_jenis_serta_status_kasir(): void
