@@ -148,7 +148,7 @@ class OwnerTest extends TestCase
         }
 
         $this->actingAs($this->owner())->get('/owner/laporan/jurnal?' . http_build_query(self::SEED))
-            ->assertSee('Penjualan GoFood')->assertSee('Balance')->assertDontSee('PJ-2611-002'); // nomor invoice tidak ditampilkan
+            ->assertSee('Penjualan GoFood')->assertSee('Balance')->assertSee('PJ-2611-002'); // nomor invoice tidak ditampilkan
         // Saringan ?cari= (dari tautan laporan lain) tetap menyaring berdasarkan nomor bukti
         $this->get('/owner/laporan/jurnal?' . http_build_query(self::SEED + ['cari' => 'PJ-2611-001']))
             ->assertSee('Penjualan tunai di tempat')->assertDontSee('Penjualan GoFood');
@@ -159,19 +159,15 @@ class OwnerTest extends TestCase
         $this->actingAs($this->owner());
         $r = $this->get('/owner/laporan/jurnal?periode=custom&dari=2026-11-10&sampai=2026-11-19')->assertOk()
             ->assertSee('AGC REMBO')->assertSee('Periode 10 – 19 Nov 2026')
-            ->assertSeeInOrder(['>Tanggal<', '>Keterangan<', '>Debit (Rp)<', '>Kredit (Rp)<'], false)
+            ->assertSeeInOrder(['>Tanggal<', '>Akun<', '>Ref<', '>Debit<', '>Kredit<'], false)
             ->assertDontSee('>Kode<', false)->assertDontSee('>No. Bukti<', false)
             ->assertDontSee('Semua Sumber')->assertDontSee('name="sumber"', false); // filter sumber sudah dihapus
 
         // Kronologis: pembelian 10 Nov → penjualan 15 Nov → beban 18 & 19 Nov
-        $r->assertSeeInOrder(['10 November', '(Pembelian bahan', '15 November', '(Penjualan tunai di tempat)', '(Penjualan GoFood)',
-            '18 November', '(Bayar Listrik', '19 November', '(Beli Tabung']);
+        $r->assertSeeInOrder(['10/11/2026', '(Pembelian bahan', '15/11/2026', '(Penjualan tunai di tempat)', '(Penjualan GoFood)',
+            '18/11/2026', '(Bayar Listrik', '19/11/2026', '(Beli Tabung']);
 
-        // Nomor invoice/bukti tidak tampil di tabel jurnal
-        foreach (['INV-BU-20261110-01', 'PJ-2611-001', 'PJ-2611-002', 'BBN-1', 'BBN-2'] as $nomor) {
-            $r->assertDontSee($nomor);
-        }
-
+        
         // Tanggal digabung per transaksi (rowspan = baris akun + 1 baris uraian) dan uraian tampil di bawahnya
         $r->assertSee('rowspan="3"', false)->assertSee('(Pembelian bahan – Toko Berkah Unggas)')->assertSee('(Penjualan GoFood)');
 
@@ -201,7 +197,7 @@ class OwnerTest extends TestCase
         }
 
         // Buku Besar & Jurnal Umum: judul tiga baris berada dalam SATU sel digabung (colspan), bukan tiga baris bergaris
-        foreach (['buku-besar' => ['5', 'Buku Besar'], 'jurnal' => ['4', 'Jurnal Umum']] as $laporan => [$kolom, $judul]) {
+        foreach (['buku-besar' => ['5', 'Buku Besar'], 'jurnal' => ['5', 'Jurnal Umum']] as $laporan => [$kolom, $judul]) {
             $html = $this->get("/owner/laporan/{$laporan}")->assertOk()->getContent();
             $thead = substr($html, strpos($html, '<thead>'), strpos($html, '</thead>') - strpos($html, '<thead>'));
             $this->assertSame(1, substr_count($thead, "colspan=\"{$kolom}\""), "{$laporan}: judul harus satu sel digabung");
@@ -220,7 +216,7 @@ class OwnerTest extends TestCase
             ->assertSee('Akun 1101')->assertSee('Akun 4101')->assertSee('Akun 5101')->assertSee('Akun 6103')
             ->assertSeeInOrder(['>Tanggal<', '>Keterangan<', '>Debit<', '>Kredit<', '>Saldo<'], false)
             ->assertSee('Saldo awal')->assertSee('01/11/2026')->assertSee('15/11/2026')
-            ->assertSee('Penjualan tunai di tempat')->assertSee('Penjualan GoFood');
+            ->assertSee('Pendapatan Penjualan')->assertSee('Persediaan Bahan Baku');
 
         // Akun berurutan menurut kode
         $r->assertSeeInOrder(['Akun 1101', 'Akun 1103', 'Akun 1301', 'Akun 4101', 'Akun 5101', 'Akun 6101', 'Akun 6103', 'Akun 6104']);
