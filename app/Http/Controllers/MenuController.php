@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\BahanBaku;
+use App\Models\KonversiSatuan;
 use App\Models\Menu;
 use App\Models\Resep;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Master Menu & Resep. Menu tidak dihapus: yang sudah pernah terjual harus tetap ada di riwayat,
@@ -41,7 +43,10 @@ class MenuController extends Controller
 
     public function create()
     {
-        return view('master.menu-form', ['menuEdit' => null, 'daftarBahan' => BahanBaku::orderBy('nama_bahan_baku')->get()]);
+        return view('master.menu-form', [
+            'menuEdit' => null,
+            'daftarBahan' => BahanBaku::with('konversiSatuan')->orderBy('nama_bahan_baku')->get(),
+        ]);
     }
 
     public function show(Menu $menu)
@@ -52,14 +57,14 @@ class MenuController extends Controller
     public function edit(Menu $menu)
     {
         return view('master.menu-form', [
-            'menuEdit' => $menu->load('resep.bahanBaku'),
-            'daftarBahan' => BahanBaku::orderBy('nama_bahan_baku')->get(),
+            'menuEdit' => $menu->load(['resep.bahanBaku', 'resep.konversi']),
+            'daftarBahan' => BahanBaku::with('konversiSatuan')->orderBy('nama_bahan_baku')->get(),
         ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate($this->aturan());
+        $validated = $this->validasi($request);
 
         DB::transaction(function () use ($validated) {
             $menu = Menu::create($this->dataMenu($validated));
@@ -71,7 +76,7 @@ class MenuController extends Controller
 
     public function update(Request $request, Menu $menu)
     {
-        $validated = $request->validate($this->aturan($menu));
+        $validated = $this->validasi($request, $menu);
 
         DB::transaction(function () use ($menu, $validated) {
             $menu->update($this->dataMenu($validated));
@@ -89,6 +94,27 @@ class MenuController extends Controller
         return back()->with('pesan_sukses', "Menu {$menu->nama_menu} ditandai {$menu->status}.");
     }
 
+    private function validasi(Request $request, ?Menu $menu = null): array
+    {
+        $validated = $request->validate($this->aturan($menu));
+
+        foreach ($validated['resep'] ?? [] as $i => $r) {
+            $kId = $r['konversi_satuan_id'] ?? null;
+            if ($kId !== null && $kId !== '') {
+                $cocok = KonversiSatuan::where('id', (int) $kId)
+                    ->where('bahan_baku_id', (int) $r['id_bahan_baku'])
+                    ->exists();
+                if (! $cocok) {
+                    throw ValidationException::withMessages([
+                        "resep.{$i}.konversi_satuan_id" => 'Satuan konversi tidak sesuai dengan bahan baku.',
+                    ]);
+                }
+            }
+        }
+
+        return $validated;
+    }
+
     private function aturan(?Menu $menu = null): array
     {
         return [
@@ -98,6 +124,7 @@ class MenuController extends Controller
             'status' => ['required', Rule::in(['Tersedia', 'Habis'])],
             'resep' => ['nullable', 'array'],
             'resep.*.id_bahan_baku' => ['required', 'exists:bahan_baku,id_bahan_baku'],
+            'resep.*.konversi_satuan_id' => ['nullable', 'integer', 'exists:konversi_satuan,id'],
             'resep.*.jumlah_pakai' => ['required', 'numeric', 'min:0.001'],
         ];
     }
@@ -110,14 +137,44 @@ class MenuController extends Controller
     /** Ganti seluruh komposisi resep; bahan yang sama di beberapa baris dijumlahkan (unik per menu+bahan). */
     private function simpanResep(Menu $menu, array $baris): void
     {
+        $konversiIds = collect($baris)->pluck('konversi_satuan_id')->filter()->unique()->all();
+        $konversiMap = $konversiIds ? KonversiSatuan::whereIn('id', $konversiIds)->get()->keyBy('id') : collect();
+
         $gabung = [];
         foreach ($baris as $r) {
-            $gabung[(int) $r['id_bahan_baku']] = ($gabung[(int) $r['id_bahan_baku']] ?? 0) + (float) $r['jumlah_pakai'];
+            $idBahan = (int) $r['id_bahan_baku'];
+            $kId = isset($r['konversi_satuan_id']) && $r['konversi_satuan_id'] !== '' ? (int) $r['konversi_satuan_id'] : null;
+            $konversi = $kId ? $konversiMap->get($kId) : null;
+            $faktor = (float) ($konversi?->faktor ?? 1);
+            $jumlahInput = (float) $r['jumlah_pakai'];
+            $jumlahDasar = round($jumlahInput * $faktor, 6);
+
+            if (! isset($gabung[$idBahan])) {
+                $gabung[$idBahan] = [
+                    'jumlah_pakai' => $jumlahDasar,
+                    'konversi_satuan_id' => $kId,
+                    'jumlah_input' => $jumlahInput,
+                ];
+            } else {
+                $gabung[$idBahan]['jumlah_pakai'] = round($gabung[$idBahan]['jumlah_pakai'] + $jumlahDasar, 6);
+                if ($gabung[$idBahan]['konversi_satuan_id'] === $kId) {
+                    $gabung[$idBahan]['jumlah_input'] = round($gabung[$idBahan]['jumlah_input'] + $jumlahInput, 4);
+                } else {
+                    $gabung[$idBahan]['konversi_satuan_id'] = null;
+                    $gabung[$idBahan]['jumlah_input'] = $gabung[$idBahan]['jumlah_pakai'];
+                }
+            }
         }
 
         Resep::where('id_menu', $menu->id_menu)->delete();
-        foreach ($gabung as $idBahan => $jumlah) {
-            Resep::create(['id_menu' => $menu->id_menu, 'id_bahan_baku' => $idBahan, 'jumlah_pakai' => $jumlah]);
+        foreach ($gabung as $idBahan => $data) {
+            Resep::create([
+                'id_menu' => $menu->id_menu,
+                'id_bahan_baku' => $idBahan,
+                'konversi_satuan_id' => $data['konversi_satuan_id'],
+                'jumlah_input' => $data['jumlah_input'],
+                'jumlah_pakai' => $data['jumlah_pakai'],
+            ]);
         }
     }
 
