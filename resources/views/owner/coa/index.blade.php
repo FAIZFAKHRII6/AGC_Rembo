@@ -25,6 +25,24 @@
         </form>
     </div>
 
+    <div class="bg-surface border border-line rounded-card p-4 mb-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-6 text-[14px]">
+            <div>
+                <span class="text-muted">Total Saldo Awal Debit:</span>
+                <span class="ml-1.5 font-bold text-ink">{{ rupiah($totalSaldoDebit) }}</span>
+            </div>
+            <div>
+                <span class="text-muted">Total Saldo Awal Kredit:</span>
+                <span class="ml-1.5 font-bold text-ink">{{ rupiah($totalSaldoKredit) }}</span>
+            </div>
+        </div>
+        @if (abs($totalSaldoDebit - $totalSaldoKredit) >= 0.01)
+            <div class="px-3.5 py-2 rounded-btn border bg-secondary-50 border-secondary-700/20 text-secondary-700 text-[13px] font-semibold">
+                Total saldo awal debit dan kredit belum seimbang.
+            </div>
+        @endif
+    </div>
+
     <div class="bg-surface border border-line rounded-card overflow-hidden">
         <table class="w-full text-left">
             <thead class="bg-subtle text-[12px] font-semibold text-muted uppercase">
