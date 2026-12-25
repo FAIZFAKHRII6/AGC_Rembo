@@ -56,12 +56,16 @@
 ## Tahap 4 — Asal HPP dan Laporan Akuntansi (Menunggu Uji Lokal)
 - **Tanggal:** 25 Desember 2026
 - **Status:** Kode & tes telah diterapkan ke GitHub `main` (menunggu eksekusi `php artisan migrate && php vendor/bin/phpunit` di lingkungan lokal).
+
+## Tahap 5 — Kenyamanan Pemakaian (Menunggu Uji Responsif)
+- **Tanggal:** 25 Desember 2026
+- **Status:** Perubahan UI responsif telah diterapkan ke GitHub `main` (menunggu uji tampilan responsif 390px / 1280px di browser lokal).
 - **File yang Diubah:**
-  - `resources/views/laporan/jurnal.blade.php`
-  - `app/Http/Controllers/LaporanController.php`, `app/Http/Controllers/CoaController.php`
-  - `resources/views/owner/coa/form.blade.php`, `resources/views/owner/coa/index.blade.php`
+  - `resources/views/layouts/app.blade.php`
+  - `resources/views/penjualan/online-tambah.blade.php`
+  - `resources/views/penjualan/di-tempat-tambah.blade.php`
+  - `resources/views/pembelian/create.blade.php`
+  - `resources/views/beban/create.blade.php`
   - `docs/progres-perbaikan.md`
-- **File Baru:**
-  - `tests/Feature/Tahap4AkuntansiTest.php`
 - **Belum Selesai / Catatan:**
-  - Menjalankan `php artisan migrate && php vendor/bin/phpunit` pada database lokal untuk memverifikasi seluruh tes Tahap 1, Tahap 2, Tahap 3, dan Tahap 4.
+  - Menguji tampilan responsif di viewport mobile (`390px`), laptop (`1024px`–`1280px`), tata letak 2 kolom OCR, target sentuh `44px`, dan pencegahan submit ganda pada form transaksi.
