@@ -112,9 +112,9 @@ class LihatEditTest extends TestCase
         $r = $this->get('/dashboard')->assertOk()->assertSee('Total Penjualan')->assertSee('Pembelian Bahan Baku')->assertSee('Pengeluaran Beban');
 
         $dari = today()->startOfMonth()->startOfDay();
-        $total = (float) Penjualan::terverifikasi()->whereBetween('tanggal_penjualan', [$dari, now()->endOfDay()])->sum('total_penjualan');
+        $total = (float) Penjualan::where('status', 'terverifikasi')->whereBetween('tanggal_penjualan', [$dari, now()->endOfDay()])->sum('total_penjualan');
         $r->assertSee(rupiah($total));
-        $this->assertSame(Penjualan::terverifikasi()->whereBetween('tanggal_penjualan', [$dari, now()->endOfDay()])->count(), $r->viewData('countTrx'));
+        $this->assertSame(Penjualan::where('status', 'terverifikasi')->whereBetween('tanggal_penjualan', [$dari, now()->endOfDay()])->count(), $r->viewData('countTrx'));
         $this->assertEquals($total, $r->viewData('totalPenjualan'));
         $this->assertSame(min(5, Penjualan::count()), $r->viewData('transaksiTerakhir')->count());
 
