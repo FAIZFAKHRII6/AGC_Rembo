@@ -103,13 +103,18 @@ class LihatEditTest extends TestCase
         BahanBaku::query()->update(['stok' => 1000]);
         $this->actingAs($this->kasir());
         $this->post('/penjualan', ['tipe_channel' => 'di_tempat', 'id_channel' => 1, 'metode_pembayaran' => 'Tunai', 'items' => [['id_menu' => 2, 'qty' => 3]]]);
+        $penjualan = Penjualan::latest('id_penjualan')->firstOrFail();
+        $this->actingAs(User::where('role', 'owner')->firstOrFail())
+            ->post("/owner/verifikasi/penjualan/{$penjualan->id_penjualan}/setujui")
+            ->assertSessionHas('pesan_sukses');
+        $this->actingAs($this->kasir());
 
         $r = $this->get('/dashboard')->assertOk()->assertSee('Total Penjualan')->assertSee('Pembelian Bahan Baku')->assertSee('Pengeluaran Beban');
 
         $dari = today()->startOfMonth()->startOfDay();
-        $total = (float) Penjualan::whereBetween('tanggal_penjualan', [$dari, now()->endOfDay()])->sum('total_penjualan');
+        $total = (float) Penjualan::terverifikasi()->whereBetween('tanggal_penjualan', [$dari, now()->endOfDay()])->sum('total_penjualan');
         $r->assertSee(rupiah($total));
-        $this->assertSame(Penjualan::whereBetween('tanggal_penjualan', [$dari, now()->endOfDay()])->count(), $r->viewData('countTrx'));
+        $this->assertSame(Penjualan::terverifikasi()->whereBetween('tanggal_penjualan', [$dari, now()->endOfDay()])->count(), $r->viewData('countTrx'));
         $this->assertEquals($total, $r->viewData('totalPenjualan'));
         $this->assertSame(min(5, Penjualan::count()), $r->viewData('transaksiTerakhir')->count());
 
