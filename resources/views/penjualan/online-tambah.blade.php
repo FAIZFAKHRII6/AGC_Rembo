@@ -23,9 +23,9 @@
 @endpush
 
 @section('content')
-    <div x-data="penjualanOnline()" class="space-y-6">
+    <div x-data="penjualanOnline()" class="space-y-6" :class="(previewUrl || ocrRaw) ? 'xl:space-y-0 xl:grid xl:grid-cols-12 xl:gap-6 xl:items-start' : ''">
         {{-- Pemindai struk pesanan online (OCR) --}}
-        <div class="bg-surface border border-line rounded-card p-6 shadow-sm">
+        <div class="bg-surface border border-line rounded-card p-6 shadow-sm" :class="(previewUrl || ocrRaw) ? 'xl:col-span-5 xl:sticky xl:top-24' : ''">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
                 <div>
                     <div class="flex items-center gap-2">
@@ -42,10 +42,10 @@
                 </span>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center" :class="(previewUrl || ocrRaw) ? 'xl:grid-cols-1' : ''">
                 {{-- Viewfinder kamera / pratinjau --}}
                 <div class="md:col-span-5 relative w-full h-72 bg-slate-950 rounded-2xl overflow-hidden border-2 border-dashed border-slate-700 flex flex-col items-center justify-center text-center p-2 transition-all"
-                     :class="isScanning ? 'border-primary-500 shadow-md ring-2 ring-primary-500/30' : (cameraActive ? 'border-amber-500' : '')">
+                     :class="[isScanning ? 'border-primary-500 shadow-md ring-2 ring-primary-500/30' : (cameraActive ? 'border-amber-500' : ''), (previewUrl || ocrRaw) ? 'xl:col-span-1' : '']">
                     <div class="absolute inset-0 scan-grid-overlay opacity-40 pointer-events-none"></div>
                     <div class="absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-primary-500 pointer-events-none z-30"></div>
                     <div class="absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-primary-500 pointer-events-none z-30"></div>
@@ -74,17 +74,17 @@
                 </div>
 
                 {{-- Kontrol & hasil --}}
-                <div class="md:col-span-7 space-y-4">
-                    <div class="bg-subtle border border-line rounded-xl p-4">
-                        <span class="text-[13px] font-bold text-ink flex items-center gap-1.5 mb-2">
+                <div class="md:col-span-7 space-y-4" :class="(previewUrl || ocrRaw) ? 'xl:col-span-1' : ''">
+                    <details class="bg-subtle border border-line rounded-xl p-4" :open="!(previewUrl || ocrRaw)">
+                        <summary class="cursor-pointer text-[13px] font-bold text-ink flex items-center gap-1.5">
                             <i data-lucide="info" class="w-4 h-4 text-primary-600"></i> Tips pemindaian akurat
-                        </span>
-                        <ul class="text-[12px] text-muted space-y-1 list-disc list-inside">
+                        </summary>
+                        <ul class="text-[12px] text-muted space-y-1 list-disc list-inside mt-2">
                             <li>Screenshot langsung dari aplikasi merchant lebih akurat daripada foto layar.</li>
                             <li>Pastikan nama menu, qty, harga, dan nomor pesanan terlihat utuh.</li>
                             <li>Selalu cek ulang hasil di tabel sebelum menyimpan; baris yang tidak dikenali ditampilkan di bawah.</li>
                         </ul>
-                    </div>
+                    </details>
 
                     <div class="flex flex-wrap items-center gap-3">
                         <template x-if="!cameraActive">
@@ -142,13 +142,13 @@
             </div>
         </div>
 
-        <form action="{{ route('penjualan.store') }}" method="POST" class="bg-surface border border-line rounded-card p-6 space-y-6">
+        <form action="{{ route('penjualan.store') }}" method="POST" x-data="{ sedangSimpan: false }" @submit="if (sedangSimpan) { $event.preventDefault(); } else { sedangSimpan = true; }" class="bg-surface border border-line rounded-card p-6 space-y-6" :class="(previewUrl || ocrRaw) ? 'xl:col-span-7' : ''">
             @csrf
             <input type="hidden" name="tipe_channel" value="online">
             <input type="hidden" name="metode_pembayaran" value="Saldo Platform">
             <input type="hidden" name="ocr_teks" value="{{ old('ocr_teks', '') }}" :value="ocrRaw">
 
-            <div class="grid grid-cols-3 gap-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div>
                     <label for="id_channel" class="text-[13px] font-bold text-ink">Channel Penjualan</label>
                     <select id="id_channel" name="id_channel" x-model.number="idChannel" @change="revisiKomisi()" class="w-full h-10 px-3 mt-1 rounded-btn border border-line text-[14px]" required>
@@ -171,7 +171,7 @@
 
             {{-- Status Komisi --}}
             <div class="p-4 rounded-btn border" :class="selisih <= 100 ? 'bg-success-50 border-success-700/20 text-success-700' : 'bg-secondary-50 border-secondary-700/20 text-secondary-700'">
-                <div class="flex justify-between items-center">
+                <div class="flex flex-wrap justify-between items-center gap-2">
                     <div>
                         <span class="font-bold text-[14px]">Kalkulasi Komisi Platform:</span>
                         <p class="text-[13px] mt-0.5">Komisi Standar: <span class="font-bold" x-text="formatRupiah(komisiStandar)"></span> · Komisi Terhitung: <span class="font-bold" x-text="formatRupiah(komisiAktual)"></span></p>
@@ -192,9 +192,9 @@
             <div>
                 <div class="flex justify-between items-center mb-2">
                     <h4 class="text-[15px] font-bold text-ink">Daftar Menu (Harga Sesuai Struk)</h4>
-                    <button type="button" @click="tambahBaris()" class="text-[13px] font-bold text-primary-600 hover:underline">+ Tambah Menu</button>
+                    <button type="button" @click="tambahBaris()" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 text-[13px] font-bold text-primary-600 hover:underline">+ Tambah Menu</button>
                 </div>
-                <div class="border border-line rounded-card overflow-hidden">
+                <div class="border border-line rounded-card overflow-x-auto">
                     <table class="w-full text-left">
                         <thead class="bg-subtle text-[12px] font-bold text-muted uppercase">
                             <tr><th class="px-4 py-3">Menu</th><th class="px-4 py-3 w-32">Kuantitas</th><th class="px-4 py-3 w-44 text-right">Harga Aplikasi (Rp)</th><th class="px-4 py-3 w-40 text-right">Subtotal</th><th class="px-4 py-3 w-16 text-center">Baris</th></tr>
@@ -219,7 +219,7 @@
                                     </td>
                                     <td class="px-4 py-2.5 text-right font-bold" x-text="formatRupiah(b.qty * b.harga_satuan)"></td>
                                     <td class="px-4 py-2.5 text-center">
-                                        <button type="button" @click="hapusBaris(idx)" class="text-danger-700 hover:text-red-800 font-bold text-[18px] leading-none" aria-label="Hapus baris">&times;</button>
+                                        <button type="button" @click="hapusBaris(idx)" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-danger-700 hover:text-red-800 font-bold text-[18px] leading-none" aria-label="Hapus baris">&times;</button>
                                     </td>
                                 </tr>
                             </template>
@@ -230,7 +230,7 @@
 
             <div class="flex justify-end gap-3 pt-4 border-t border-line">
                 <a href="{{ route('penjualan.online') }}" class="px-5 py-2.5 bg-subtle border border-line rounded-btn text-[14px] font-bold">Batal</a>
-                <button type="submit" class="px-6 py-2.5 bg-primary-600 text-white rounded-btn text-[14px] font-bold hover:bg-primary-500">Simpan Pesanan Online</button>
+                <button type="submit" :disabled="sedangSimpan" class="px-6 py-2.5 bg-primary-600 text-white rounded-btn text-[14px] font-bold hover:bg-primary-500 disabled:opacity-50" x-text="sedangSimpan ? 'Menyimpan...' : 'Simpan Pesanan Online'">Simpan Pesanan Online</button>
             </div>
         </form>
     </div>
